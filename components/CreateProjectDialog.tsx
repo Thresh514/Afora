@@ -1,5 +1,7 @@
 "use client";
 
+import { getGroup } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
 import { useState, useTransition } from "react";
 import { Plus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,12 +16,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createProject } from "@/actions/actions";
-import { useDocument } from "react-firebase-hooks/firestore";
-import { doc } from "firebase/firestore";
+import { createProject } from "@/lib/client-actions";
 import { toast } from "sonner";
 import LoadingOverlay from "./LoadingOverlay";
-import { db } from "@/firebase";
 
 interface CreateProjectDialogProps {
   orgId: string;
@@ -36,21 +35,20 @@ export default function CreateProjectDialog({
   const [isOpen, setIsOpen] = useState(false);
   const [newProjectTitle, setNewProjectTitle] = useState("");
   const [isPending, startTransition] = useTransition();
-  const [org, loading, error] = useDocument(doc(db, "organizations", orgId));
+  const [org, loading, error] = useWorkspaceQuery(`group:${orgId}`, () => getGroup(orgId));
 
   const handleCreateProject = () => {
     if (!newProjectTitle.trim()) return;
 
     startTransition(async () => {
       try {
-        const orgData = org?.data();
+        const orgData = org;
         if (!orgData) {
           toast.error("Group data not found");
           return;
         }
-        const adminMembers = orgData.admins || [];
 
-        const result = await createProject(orgId, newProjectTitle.trim(), [], adminMembers);
+        const result = await createProject(orgId, newProjectTitle.trim(), [], []);
         if (!result.success) {
           toast.error(result.message || "Failed to create team");
           return;
@@ -87,7 +85,7 @@ export default function CreateProjectDialog({
           <Button
             className={`w-full ${
               totalProjects === 0
-                ? "bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-lg text-white"
+                ? "bg-primary text-primary-foreground hover:bg-primary/90"
                 : ""
             }`}
             size={totalProjects === 0 ? "default" : "sm"}

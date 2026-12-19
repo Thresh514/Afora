@@ -3,7 +3,7 @@
 [![Live Demo](https://img.shields.io/badge/Live-Demo-brightgreen)](https://afora.vercel.app/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
-[![Firebase](https://img.shields.io/badge/Firebase-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
 > Intelligent team management solution designed for educational institutions and hackathon events
 
@@ -48,17 +48,20 @@ Afora is a full-stack team project management platform that leverages AI technol
 - **Tailwind CSS + Shadcn/ui** - Modern UI component library
 - **Framer Motion** - Animation and interaction effects
 - **React Hook Form + Zod** - Form handling and data validation
+- **TanStack Query** - Account-scoped query caching, SSR hydration, and client refresh
 
 ### Backend & Database
 
-- **Firebase Firestore** - NoSQL real-time database
-- **Firebase Admin SDK** - Server-side data operations
-- **Next.js Server Actions** - Server-side logic processing
-- **React Firebase Hooks** - Real-time data listening
+- **Neon PostgreSQL** - Relational application database
+- **Drizzle ORM** - Typed server-side data access and migrations
+- **Neon Object Storage** - Private S3-compatible attachments, backgrounds, and avatars
+- **Next.js Server Actions** - Application writes and AI commands
+- **Next.js Route Handlers** - Authenticated GET reads for client queries
+- **Business services and data access layer** - Shared authorization, business rules, DTOs, and Drizzle transactions
 
 ### Authentication & Security
 
-- **Clerk** - Modern identity authentication solution
+- **Google OAuth via NextAuth.js** - Google account authentication
 - **Role-based Access Control** - Role-based permission system
 
 ### AI Integration
@@ -119,10 +122,10 @@ export const generateTask = async (
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22+
 - npm/yarn
-- Firebase project
-- Clerk account
+- Neon project with PostgreSQL and Object Storage
+- Google Cloud OAuth web application credentials
 - OpenAI API key
 
 ### Installation
@@ -136,26 +139,54 @@ cd Afora
 npm install
 
 # Configure environment variables
-cp .env.example .env.local
+touch .env.local
 ```
 
 ### Environment Variables
 
 ```env
 # Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+NEXTAUTH_SECRET=...
+NEXTAUTH_URL=http://localhost:3000
+CRON_SECRET=...
 
 # AI Features
 OPENAI_API_KEY=sk-...
 
 # Image Service
 PEXELS_API_KEY=...
+
+# Neon (provided by neon env pull)
+DATABASE_URL=...
+DATABASE_URL_UNPOOLED=...
+AWS_ENDPOINT_URL_S3=...
+AWS_REGION=...
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
 ```
 
-### Firebase Configuration
+### Google OAuth Configuration
 
-Create `service_key.json` in the project root:
+Create a Web application OAuth client in Google Cloud Console. Add these authorized redirect URIs:
+
+- `http://localhost:3000/api/auth/callback/google`
+- `https://afora.vercel.app/api/auth/callback/google` (or your production domain)
+
+Generate `NEXTAUTH_SECRET` with `openssl rand -base64 32` and set `NEXTAUTH_URL` to your deployment origin in production. Existing accounts are matched using their verified Google email address.
+
+### Neon services
+
+The project is linked to Neon Postgres and the private `uploads` object storage bucket. Run `neon deploy` to reconcile `neon.ts` and pull the branch credentials into your local env file.
+
+Server-side code accesses Postgres using the typed Drizzle `getNeonDb()` in `lib/neon/db.ts` and Object Storage using `getNeonStorage()` in `lib/neon/storage.ts`. The database model and migration workflow are documented in [docs/DATABASE_ARCHITECTURE.md](docs/DATABASE_ARCHITECTURE.md). Application services enforce Group roles and Team membership and return plain serializable DTOs. Server Components prefetch initial data, client queries use authenticated GET endpoints, and Server Actions delegate writes to the same services.
+
+With Node.js 22+, run `npm run neon:check` to verify Postgres and perform a temporary upload, download and cleanup in the storage bucket.
+
+### Historical Firebase backup tooling
+
+Only the historical export scripts require a Google Cloud service account. If a fresh export is needed, provide `service_key.json` in the project root or the existing `SERVICE_ACCOUNT_KEY_BASE64` environment variable:
 
 ```json
 {
@@ -181,19 +212,29 @@ Visit [http://localhost:3000](http://localhost:3000) to view the application
 
 ## 🏗️ System Architecture
 
+```mermaid
+flowchart TD
+    UI[Next.js Client Components / TanStack Query]
+    SSR[Next.js Server Components]
+    GET[GET Route Handlers]
+    ACT[Server Actions]
+    SVC[Business Services]
+    AUTH[Authentication / Authorization]
+    DAL[Data Access Layer]
+    DB[(Neon PostgreSQL / Drizzle)]
+    STORAGE[Neon Object Storage]
+    AI[OpenAI]
+    UI --> GET --> SVC
+    UI --> ACT --> SVC
+    SSR --> SVC
+    SVC --> AUTH
+    SVC --> DAL --> DB
+    AUTH --> DAL
+    SVC --> STORAGE
+    SVC --> AI
 ```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   Next.js App   │────│   Clerk Auth     │────│   Firebase      │
-│   (Frontend)    │    │   (Identity)     │    │   (Database)    │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
-         │                        │                       │
-         ├── Server Actions ──────┼───────────────────────┤
-         │                        │                       │
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   OpenAI API    │────│   AI Scripts     │────│   Vercel        │
-│   (AI Engine)   │    │   (Matching)     │    │   (Deployment)  │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
-```
+
+See [the database and application architecture documentation](docs/DATABASE_ARCHITECTURE.md) for the module boundaries and query APIs.
 
 ## 📈 Business Value
 

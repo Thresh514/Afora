@@ -1,4 +1,7 @@
-import { useUser } from "@clerk/nextjs";
+"use client";
+
+import { useUser } from "@/lib/auth-client";
+import { updateUserProfile } from "@/actions/profile";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { Button } from "./ui/button";
 import {
@@ -15,7 +18,7 @@ type Inputs = {
 };
 
 export default function Unsafe() {
-  const { user } = useUser();
+  const { user, refreshProfile } = useUser();
   const genders = ["Male", "Female", "Other"];
   const demographics = [
     "Middle/High School Student",
@@ -31,14 +34,14 @@ export default function Unsafe() {
     // watch,
   } = useForm<Inputs>({
     defaultValues: {
-      gender: (user?.unsafeMetadata?.gender as string) || "",
-      demographic: (user?.unsafeMetadata?.demographic as string) || "",
+      gender: (user?.gender as string) || "",
+      demographic: (user?.demographic as string) || "",
     },
   });
 
   const onSubmit: SubmitHandler<Inputs> = async (data) => {
-    const currentGender = user?.unsafeMetadata?.gender;
-    const currentDemographic = user?.unsafeMetadata?.demographic;
+    const currentGender = user?.gender;
+    const currentDemographic = user?.demographic;
 
     // Create an object with fields that have changed
     const updatedMetadata: Partial<Inputs> = {};
@@ -56,12 +59,8 @@ export default function Unsafe() {
     }
 
     try {
-      await user?.update({
-        unsafeMetadata: {
-          ...user.unsafeMetadata,
-          ...updatedMetadata, // Update only the changed fields
-        },
-      });
+      await updateUserProfile(updatedMetadata);
+      await refreshProfile();
       // console.log("User updated successfully");
     } catch (error) {
       console.error("Error updating user:", error);
@@ -75,12 +74,10 @@ export default function Unsafe() {
           <p className="mb-2">Gender</p>
           <Select
             onValueChange={(value) => setValue("gender", value)}
-            defaultValue={user?.unsafeMetadata?.gender as string}
+            defaultValue={user?.gender as string}
           >
             <SelectTrigger className="w-full max-w-xs">
-              <SelectValue
-                placeholder={(user?.unsafeMetadata?.gender as string) || "Select Gender"}
-              />
+              <SelectValue placeholder={(user?.gender as string) || "Select Gender"} />
             </SelectTrigger>
             <SelectContent>
               {genders.map((g) => (
@@ -97,12 +94,10 @@ export default function Unsafe() {
           <p className="mb-2">Demographic</p>
           <Select
             onValueChange={(value) => setValue("demographic", value)}
-            defaultValue={user?.unsafeMetadata?.demographic as string}
+            defaultValue={user?.demographic as string}
           >
             <SelectTrigger className="w-full max-w-xs">
-              <SelectValue
-                placeholder={(user?.unsafeMetadata?.demographic as string) || "Select Demographic"}
-              />
+              <SelectValue placeholder={(user?.demographic as string) || "Select Demographic"} />
             </SelectTrigger>
             <SelectContent>
               {demographics.map((demographic) => (

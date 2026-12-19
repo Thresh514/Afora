@@ -78,6 +78,86 @@
     --sidebar-border: 226 18% 23%;
     --sidebar-ring: 248 90% 76%;
   }
+
+  /* Apply the workspace palette at the document root so dialogs and menus
+     rendered through portals inherit it, while public routes keep their theme. */
+  :root:has(.afora-workspace) {
+    --afora: #24466f;
+    --afora-hover: #1b3152;
+    --brand: 213 51% 29%;
+    --brand-foreground: 0 0% 100%;
+    --background: 45 20% 96%;
+    --foreground: 216 9% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 216 9% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 216 9% 11%;
+    --primary: 216 9% 11%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 45 14% 95%;
+    --secondary-foreground: 216 9% 11%;
+    --muted: 45 14% 95%;
+    --muted-foreground: 223 3% 43%;
+    --accent: 213 31% 93%;
+    --accent-foreground: 213 51% 29%;
+    --destructive: 0 67% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 10% 89%;
+    --input: 40 10% 89%;
+    --ring: 213 51% 29%;
+    --chart-1: 213 41% 44%;
+    --chart-2: 149 21% 40%;
+    --chart-3: 35 35% 48%;
+    --chart-4: 215 16% 60%;
+    --chart-5: 21 18% 52%;
+    --sidebar-background: 40 23% 98%;
+    --sidebar-foreground: 216 9% 11%;
+    --sidebar-primary: 216 9% 11%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 213 31% 93%;
+    --sidebar-accent-foreground: 213 51% 29%;
+    --sidebar-border: 40 10% 89%;
+    --sidebar-ring: 213 51% 29%;
+  }
+
+  :root.dark:has(.afora-workspace) {
+    --afora: #9cbce1;
+    --afora-hover: #bad2ed;
+    --brand: 212 54% 75%;
+    --brand-foreground: 212 22% 12%;
+    --background: 210 8% 10%;
+    --foreground: 45 10% 92%;
+    --card: 216 7% 14%;
+    --card-foreground: 45 10% 92%;
+    --popover: 216 6% 17%;
+    --popover-foreground: 45 10% 92%;
+    --primary: 45 10% 92%;
+    --primary-foreground: 216 9% 11%;
+    --secondary: 216 6% 17%;
+    --secondary-foreground: 45 10% 92%;
+    --muted: 216 6% 17%;
+    --muted-foreground: 220 4% 67%;
+    --accent: 213 19% 23%;
+    --accent-foreground: 212 54% 75%;
+    --destructive: 0 59% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 216 4% 23%;
+    --input: 216 4% 23%;
+    --ring: 212 54% 75%;
+    --chart-1: 211 41% 58%;
+    --chart-2: 144 23% 59%;
+    --chart-3: 39 40% 60%;
+    --chart-4: 214 18% 64%;
+    --chart-5: 22 24% 65%;
+    --sidebar-background: 216 9% 11%;
+    --sidebar-foreground: 45 10% 92%;
+    --sidebar-primary: 45 10% 92%;
+    --sidebar-primary-foreground: 216 9% 11%;
+    --sidebar-accent: 213 19% 23%;
+    --sidebar-accent-foreground: 212 54% 75%;
+    --sidebar-border: 216 4% 23%;
+    --sidebar-ring: 212 54% 75%;
+  }
 }
 
 @layer base {
@@ -110,11 +190,36 @@
   }
 }
 
+/* Include body so the scoped rules also beat dark + state utilities in portals. */
+:root:has(.afora-workspace) body .workspace-flat {
+  box-shadow: none;
+}
+
+:root:has(.afora-workspace) body .workspace-focus:focus-visible {
+  box-shadow: none;
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+:root:has(.afora-workspace) body .workspace-float {
+  box-shadow: 0 6px 20px rgb(0 0 0 / 14%);
+}
+
+:root.dark:has(.afora-workspace) body .workspace-float {
+  box-shadow: 0 6px 20px rgb(0 0 0 / 36%);
+}
+
 .settings-enter {
   animation: settings-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @layer utilities {
+  .font-app-display {
+    font-family: var(--workspace-display-font, ui-sans-serif), system-ui, sans-serif;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+  }
+
   @keyframes marquee {
     0% {
       transform: translateX(0);
@@ -221,19 +326,4 @@
     will-change: transform;
   }
 
-  /* Task card: red flashing outline when 1 day from deadline */
-  @keyframes flash-red {
-    0%,
-    100% {
-      border-color: #ef4444;
-      box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
-    }
-    50% {
-      border-color: #dc2626;
-      box-shadow: 0 0 20px rgba(220, 38, 38, 0.7);
-    }
-  }
-  .animate-flash-red {
-    animation: flash-red 1.5s ease-in-out infinite;
-  }
 }

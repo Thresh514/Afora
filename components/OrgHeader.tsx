@@ -1,11 +1,10 @@
-import { useUser } from "@clerk/nextjs";
-import { useEffect, useState } from "react";
+import { getGroup, getMyGroupMembership } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
+import { useUser } from "@/lib/auth-client";
+import { useState } from "react";
 import { Eye, EyeOff, Copy } from "lucide-react";
 import { toast } from "sonner";
-import { doc } from "firebase/firestore";
-import { useDocument } from "react-firebase-hooks/firestore";
-import { db } from "@/firebase";
-import { Organization, UserOrgData } from "@/types/types";
+import { Organization } from "@/types/types";
 import ImageSearchDialog from "./ImageSearchDialog";
 
 interface OrgHeaderProps {
@@ -16,42 +15,17 @@ const OrgHeader = ({ id }: OrgHeaderProps) => {
   const { user } = useUser();
   const [showAccessCode, setShowAccessCode] = useState(false);
 
-  const [org, loading, error] = useDocument(doc(db, "organizations", id));
+  const [org, loading, error] = useWorkspaceQuery(`group:${id}`, () => getGroup(id));
 
-  const userEmail = user?.primaryEmailAddress?.emailAddress;
-  const [data] = useDocument(userEmail ? doc(db, "users", userEmail, "orgs", id) : null);
+  const userEmail = user?.email;
+  const [data] = useWorkspaceQuery(userEmail ? `membership:${id}:${userEmail}` : null, () =>
+    getMyGroupMembership(id)
+  );
 
-  const [userOrgData, setUserOrgData] = useState<UserOrgData>();
-
-  // Handle userOrgData - moved before early returns
-  useEffect(() => {
-    if (data) {
-      const userOrg = data.data() as UserOrgData;
-      // console.log("OrganizationPage - User org data loaded:", userOrg);
-      setUserOrgData(userOrg);
-    } else if (!loading && userEmail && org) {
-      const orgData = org.data() as Organization;
-      const isAdmin = orgData?.admins?.includes(userEmail);
-      const isMember = orgData?.members?.includes(userEmail);
-
-      if (isAdmin || isMember) {
-        // console.log(
-        //     "OrganizationPage - Creating default user org data. IsAdmin:",
-        //     isAdmin,
-        // );
-        const defaultUserOrgData: UserOrgData = {
-          createdAt: new Date().toISOString(),
-          role: isAdmin ? "admin" : "member",
-          orgId: id,
-          userId: userEmail,
-        };
-        setUserOrgData(defaultUserOrgData);
-      }
-    }
-  }, [data, loading, userEmail, org, id]);
+  const userOrgData = data;
 
   // Get orgData before any early returns
-  const orgData = org?.data() as Organization;
+  const orgData = org as Organization;
 
   // Early returns after all hooks
   if (loading) {
@@ -88,7 +62,7 @@ const OrgHeader = ({ id }: OrgHeaderProps) => {
                              orgData &&
                              orgData.admins &&
                              !orgData.admins.includes(userId) && (
-                                 <div className="backdrop-blur-md bg-white/90 rounded-xl p-3 shadow-lg">
+                                 <div className="backdrop-blur-md bg-card/90 rounded-xl p-3">
                                      <ProjOnboarding orgId={id} />
                                  </div>
                              )}
@@ -104,10 +78,10 @@ const OrgHeader = ({ id }: OrgHeaderProps) => {
           <div className="flex justify-between items-end">
             {/* Organization Title */}
             <div className="flex">
-              <div className="backdrop-blur-md bg-white/75 rounded-xl p-4 inline-block">
+              <div className="backdrop-blur-md bg-card/85 rounded-xl p-4 inline-block">
                 <h1
                   title={orgData.title}
-                  className="text-5xl font-lighter tracking-wide text-foreground mb-2 truncate"
+                  className="font-app-display text-5xl text-foreground mb-2 truncate"
                 >
                   {orgData.title.slice(0, 60).trim() + (orgData.title.length > 60 ? "..." : "")}
                 </h1>
@@ -124,7 +98,7 @@ const OrgHeader = ({ id }: OrgHeaderProps) => {
 
             {/* Access Code Card */}
             {userOrgData && userOrgData.role === "admin" && (
-              <div className="backdrop-blur-md bg-white/75 rounded-xl p-4 ">
+              <div className="backdrop-blur-md bg-card/85 rounded-xl p-4 ">
                 <div className="text-sm font-medium text-muted-foreground mb-1">Access Code</div>
                 <div className="flex items-center gap-2">
                   <code className="text-sm  font-semibold text-foreground bg-muted px-2 py-1 rounded select-all">

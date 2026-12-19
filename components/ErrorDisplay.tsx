@@ -27,45 +27,21 @@ const getErrorTypeInfo = (type: ErrorInfo["type"]) => {
       return {
         title: "Smart Matching Failed",
         description: "There was an issue generating team assignments",
-        color: "border-purple-300 bg-gradient-to-br from-purple-50 to-indigo-50",
-        iconColor: "text-purple-600",
-        titleColor: "text-purple-800",
-        detailsColor: "bg-purple-100/70",
-        buttonColor: "bg-purple-600 hover:bg-purple-700 text-white",
-        solutionsColor: "text-purple-700",
       };
     case "team_charter":
       return {
         title: "Team Charter Save Failed",
         description: "Unable to save your team charter responses",
-        color: "border-blue-300 bg-gradient-to-br from-blue-50 to-cyan-50",
-        iconColor: "text-blue-600",
-        titleColor: "text-blue-800",
-        detailsColor: "bg-blue-100/70",
-        buttonColor: "bg-blue-600 hover:bg-blue-700 text-white",
-        solutionsColor: "text-blue-700",
       };
     case "task_generation":
       return {
         title: "Task Generation Failed",
         description: "Could not generate tasks for your project",
-        color: "border-emerald-300 bg-gradient-to-br from-emerald-50 to-green-50",
-        iconColor: "text-emerald-600",
-        titleColor: "text-emerald-800",
-        detailsColor: "bg-emerald-100/70",
-        buttonColor: "bg-emerald-600 hover:bg-emerald-700 text-white",
-        solutionsColor: "text-emerald-700",
       };
     default:
       return {
         title: "Error",
         description: "An unexpected error occurred",
-        color: "border-red-300 bg-gradient-to-br from-red-50 to-pink-50",
-        iconColor: "text-red-600",
-        titleColor: "text-red-800",
-        detailsColor: "bg-red-100/70",
-        buttonColor: "bg-red-600 hover:bg-red-700 text-white",
-        solutionsColor: "text-red-700",
       };
   }
 };
@@ -106,17 +82,17 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, className = "
   const { solutions } = formatErrorMessage(error);
 
   return (
-    <Card className={`${typeInfo.color} ${className}`}>
+    <Card className={`border-border bg-card ${className}`}>
       <CardHeader className="pb-3">
-        <CardTitle className={`flex items-center gap-2 text-lg ${typeInfo.titleColor}`}>
-          <AlertTriangle className={`h-5 w-5 ${typeInfo.iconColor}`} />
+        <CardTitle className="flex items-center gap-2 text-lg text-foreground">
+          <AlertTriangle className="h-5 w-5 text-destructive dark:text-red-300" />
           {typeInfo.title}
           {error.onDismiss && (
             <Button
               variant="ghost"
               size="sm"
               onClick={error.onDismiss}
-              className="ml-auto h-6 w-6 p-0 hover:bg-white/50"
+              className="ml-auto h-6 w-6 p-0 hover:bg-accent"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -124,23 +100,23 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, className = "
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="border-0 bg-white/50 p-3 rounded-md">
+        <div className="border border-border bg-muted p-3 rounded-md">
           <div className="text-sm">
             <strong>{typeInfo.description}</strong>
           </div>
         </div>
 
         <div className="space-y-2">
-          <p className={`text-sm font-medium ${typeInfo.solutionsColor}`}>Error Details:</p>
-          <p className={`text-sm text-gray-700 ${typeInfo.detailsColor} p-3 rounded-md`}>
+          <p className="text-sm font-medium text-foreground">Error Details:</p>
+          <p className="text-sm text-foreground bg-muted p-3 rounded-md">
             {error.message}
           </p>
           {error.details && (
-            <details className="text-xs text-gray-600">
-              <summary className={`cursor-pointer hover:${typeInfo.titleColor}`}>
+            <details className="text-xs text-muted-foreground">
+              <summary className="cursor-pointer hover:text-foreground">
                 Technical Details
               </summary>
-              <pre className={`mt-2 ${typeInfo.detailsColor} p-2 rounded text-xs overflow-auto`}>
+              <pre className="mt-2 bg-muted p-2 rounded text-xs overflow-auto">
                 {error.details}
               </pre>
             </details>
@@ -148,11 +124,11 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, className = "
         </div>
 
         <div className="space-y-2">
-          <p className={`text-sm font-medium ${typeInfo.solutionsColor}`}>Possible Solutions:</p>
-          <ul className="text-sm text-gray-700 space-y-1">
+          <p className="text-sm font-medium text-foreground">Possible Solutions:</p>
+          <ul className="text-sm text-muted-foreground space-y-1">
             {solutions.map((solution: string, index: number) => (
               <li key={index} className="flex items-start gap-2">
-                <span className={`${typeInfo.iconColor} mt-1`}>•</span>
+                <span className="text-brand mt-1">•</span>
                 <span>{solution}</span>
               </li>
             ))}
@@ -160,7 +136,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, className = "
         </div>
 
         {error.timestamp && (
-          <p className="text-xs text-gray-400 border-t pt-2">
+          <p className="text-xs text-muted-foreground border-t pt-2">
             Error occurred at: {error.timestamp.toLocaleString()}
           </p>
         )}
@@ -170,7 +146,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, className = "
             <Button
               onClick={error.onRetry}
               size="sm"
-              className={`${typeInfo.buttonColor} border-0`}
+              className="border-0"
             >
               <RefreshCcw className="h-4 w-4 mr-2" />
               Try Again

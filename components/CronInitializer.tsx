@@ -9,7 +9,7 @@ import { useEffect } from "react";
 export default function CronInitializer() {
   useEffect(() => {
     // 只在开发环境中运行
-    if (process.env.NODE_ENV !== "development") return;
+    if (process.env.NODE_ENV !== "development" || window.location.pathname === "/preview") return;
 
     // console.log('🚀 初始化本地定时任务...');
 

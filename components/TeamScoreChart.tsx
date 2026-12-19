@@ -14,12 +14,23 @@ import {
 } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TeamCompatibilityAnalysis } from "@/types/types";
+import { useCssColor } from "@/hooks/useCssColor";
 
 interface TeamScoreChartProps {
   analysis: TeamCompatibilityAnalysis;
 }
 
 const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
+  const brand = useCssColor("--brand", "#24466F");
+  const track = useCssColor("--border", "#E5E3DF");
+  const mutedForeground = useCssColor("--muted-foreground", "#6B6D72");
+  const popover = useCssColor("--popover", "#FFFFFF");
+  const popoverForeground = useCssColor("--popover-foreground", "#191B1E");
+  const chart1 = useCssColor("--chart-1", "#3D6A9A");
+  const chart2 = useCssColor("--chart-2", "#4F7A62");
+  const chart3 = useCssColor("--chart-3", "#A6854F");
+  const chart4 = useCssColor("--chart-4", "#8A97A8");
+  const chart5 = useCssColor("--chart-5", "#9A7B6A");
   // Calculate overall score from score_breakdown
   const calculateOverallScore = () => {
     const breakdown = analysis.score_breakdown;
@@ -39,12 +50,12 @@ const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
     {
       name: "Compatibility",
       value: overallScore,
-      fill: "#8884d8",
+      fill: brand,
     },
     {
       name: "Room for Improvement",
       value: 100 - overallScore,
-      fill: "#e5e5e5",
+      fill: track,
     },
   ];
 
@@ -55,7 +66,7 @@ const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
     role: member.role_suggestion,
   }));
 
-  const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8"];
+  const COLORS = [chart1, chart2, chart3, chart4, chart5];
 
   const getScoreColor = (score: number) => {
     if (score >= 90) return "#10B981"; // green
@@ -85,12 +96,21 @@ const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
                   outerRadius={80}
                   paddingAngle={5}
                   dataKey="value"
+                  isAnimationActive={false}
                 >
                   {pieData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.fill} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(value: number) => [`${value}%`, ""]} />
+                <Tooltip
+                  formatter={(value: number) => [`${value}%`, ""]}
+                  contentStyle={{
+                    backgroundColor: popover,
+                    borderColor: track,
+                    color: popoverForeground,
+                    borderRadius: "0.5rem",
+                  }}
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -128,17 +148,23 @@ const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
                   bottom: 5,
                 }}
               >
-                <CartesianGrid strokeDasharray="3 3" />
+                <CartesianGrid strokeDasharray="3 3" stroke={track} />
                 <XAxis
                   dataKey="name"
-                  tick={{ fontSize: 12 }}
+                  tick={{ fontSize: 12, fill: mutedForeground }}
                   interval={0}
                   angle={-45}
                   textAnchor="end"
                   height={70}
                 />
-                <YAxis domain={[0, 100]} />
+                <YAxis domain={[0, 100]} tick={{ fill: mutedForeground }} />
                 <Tooltip
+                  contentStyle={{
+                    backgroundColor: popover,
+                    borderColor: track,
+                    color: popoverForeground,
+                    borderRadius: "0.5rem",
+                  }}
                   formatter={(
                     value: number,
                     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -157,7 +183,7 @@ const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
                     return label;
                   }}
                 />
-                <Bar dataKey="score" fill="#8884d8" radius={[4, 4, 0, 0]}>
+                <Bar dataKey="score" fill={brand} radius={[4, 4, 0, 0]} isAnimationActive={false}>
                   {barData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={getScoreColor(entry.score)} />
                   ))}
@@ -188,7 +214,7 @@ const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
                       key={skill}
                       className="px-2 py-1 text-xs rounded-full"
                       style={{
-                        backgroundColor: COLORS[skillIndex % COLORS.length] + "20",
+                        backgroundColor: `color-mix(in srgb, ${COLORS[skillIndex % COLORS.length]} 16%, transparent)`,
                         color: COLORS[skillIndex % COLORS.length],
                       }}
                     >

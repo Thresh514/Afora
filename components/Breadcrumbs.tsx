@@ -1,5 +1,7 @@
 "use client";
 
+import { getGroup, getTeam, getStage, getTask } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -9,13 +11,9 @@ import {
   BreadcrumbSeparator,
   BreadcrumbEllipsis,
 } from "@/components/ui/breadcrumb";
-import { db } from "@/firebase";
-import { Organization, Project, Stage, Task } from "@/types/types";
-import { doc } from "firebase/firestore";
 
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useMemo } from "react";
-import { useDocument } from "react-firebase-hooks/firestore";
+import { Fragment, useEffect, useMemo, useState } from "react";
 
 // 文本截断函数
 const truncateText = (text: string, maxLength: number = 15) => {
@@ -40,9 +38,10 @@ function Breadcrumbs() {
     return pathSegments;
   }, [path]);
 
-  useEffect(() => {
-    // console.log(segments);
-  }, [segments]);
+  // The nested page owns its server-prefetched data. Avoid creating pending
+  // entries in the parent layout before that hydration boundary renders.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   // Determine route structure
   const isOrgRoute = segments.length >= 2 && segments[0] === "org";
@@ -51,26 +50,24 @@ function Breadcrumbs() {
   const isTaskRoute = segments.length >= 8 && segments[6] === "task";
   const isLeaderboardRoute = segments.length >= 5 && segments[4] === "leaderboard";
 
-  // Get document references based on route structure
-  const orgDocRef = isOrgRoute ? doc(db, "organizations", segments[1]) : null;
-  const [orgDoc] = useDocument(orgDocRef);
-
-  const projDocRef = isProjRoute ? doc(db, "projects", segments[3]) : null;
-  const [projDoc] = useDocument(projDocRef);
-
-  const stageDocRef = isStageRoute ? doc(db, "projects", segments[3], "stages", segments[5]) : null;
-  const [stageDoc] = useDocument(stageDocRef);
-
-  const taskDocRef = isTaskRoute
-    ? doc(db, "projects", segments[3], "stages", segments[5], "tasks", segments[7])
-    : null;
-  const [taskDoc] = useDocument(taskDocRef);
-
-  // Get titles from documents
-  const orgTitle = orgDoc && orgDoc.exists() ? (orgDoc.data() as Organization).title : null;
-  const projTitle = projDoc && projDoc.exists() ? (projDoc.data() as Project).title : null;
-  const stageTitle = stageDoc && stageDoc.exists() ? (stageDoc.data() as Stage).title : null;
-  const taskTitle = taskDoc && taskDoc.exists() ? (taskDoc.data() as Task).title : null;
+  const [group] = useWorkspaceQuery(mounted && isOrgRoute ? `group:${segments[1]}` : null, () =>
+    getGroup(segments[1])
+  );
+  const [team] = useWorkspaceQuery(mounted && isProjRoute ? `team:${segments[3]}` : null, () =>
+    getTeam(segments[3])
+  );
+  const [stage] = useWorkspaceQuery(
+    mounted && isStageRoute ? `stage:${segments[3]}:${segments[5]}` : null,
+    () => getStage(segments[3], segments[5])
+  );
+  const [task] = useWorkspaceQuery(
+    mounted && isTaskRoute ? `task:${segments[3]}:${segments[5]}:${segments[7]}` : null,
+    () => getTask(segments[3], segments[5], segments[7])
+  );
+  const orgTitle = group?.title || null;
+  const projTitle = team?.title || null;
+  const stageTitle = stage?.title || null;
+  const taskTitle = task?.title || null;
   const leaderboardTitle = isLeaderboardRoute ? "Leaderboard" : null;
 
   type BreadcrumbItemType = {
@@ -154,16 +151,16 @@ function Breadcrumbs() {
 
   return (
     <Breadcrumb className="hidden md:block">
-      <BreadcrumbList className="text-white text-sm">
+      <BreadcrumbList className="text-muted-foreground text-sm">
         {displayItems.map((item, index) => (
           <Fragment key={index}>
-            {index > 0 && <BreadcrumbSeparator className="text-white" />}
+            {index > 0 && <BreadcrumbSeparator className="text-muted-foreground" />}
             <BreadcrumbItem>
               {item.isEllipsis ? (
-                <BreadcrumbEllipsis className="text-white" />
+                <BreadcrumbEllipsis className="text-muted-foreground" />
               ) : item.isActive ? (
                 <BreadcrumbPage
-                  className="text-white font-medium max-w-[120px] truncate"
+                  className="text-foreground font-medium max-w-[120px] truncate"
                   title={item.title}
                 >
                   {item.title}
@@ -171,7 +168,7 @@ function Breadcrumbs() {
               ) : (
                 <BreadcrumbLink
                   href={item.href}
-                  className="text-white hover:text-gray-200 max-w-[120px] truncate"
+                  className="text-muted-foreground hover:text-brand max-w-[120px] truncate"
                   title={item.title}
                 >
                   {item.title}

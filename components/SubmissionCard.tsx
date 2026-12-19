@@ -1,14 +1,15 @@
 "use client";
-import React, { useState, useEffect, useTransition, useCallback } from "react";
+import React, { useState, useEffect, useTransition } from "react";
 // Card components removed - now using direct div layout
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { File, X, Upload, Loader, Clock7, Check, Target } from "lucide-react";
 import { Task } from "@/types/types";
 import { toast } from "sonner";
-import { getDownloadURL, listAll, ref, uploadBytes } from "firebase/storage";
-import { storage } from "@/firebase";
-import { useUser } from "@clerk/nextjs";
+import { getTaskFiles } from "@/lib/client-queries";
+import { prepareTaskFileUpload, finishTaskFileUpload } from "@/actions/files";
+import { invalidateWorkspace, useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
+import { useUser } from "@/lib/auth-client";
 
 interface FileItem {
   id: string;
@@ -22,6 +23,8 @@ interface DownloadableFile {
 
 const SubmissionCard = ({
   task,
+  projId,
+  stageId,
   taskId,
   taskLocked,
 }: {
@@ -35,36 +38,10 @@ const SubmissionCard = ({
   const [files, setFiles] = useState<FileItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmittingPending, startSubmittingTransition] = useTransition();
-  const [submittedFiles, setSubmittedFiles] = useState<DownloadableFile[]>([]);
-
-  const fetchSubmittedFiles = useCallback(async () => {
-    try {
-      const listRef = ref(storage, `tasksSubmission/${taskId}`);
-      listAll(listRef)
-        .then(async (res) => {
-          const files = await Promise.all(
-            res.items.map(async (itemRef) => {
-              const url = await getDownloadURL(itemRef);
-              return {
-                id: itemRef.name,
-                name: itemRef.name,
-                url,
-              };
-            })
-          );
-          setSubmittedFiles(files);
-        })
-        .catch((error) => {
-          console.error("Failed to list files:", error);
-        });
-    } catch (error) {
-      console.error("Failed to fetch submitted files:", error);
-    }
-  }, [taskId]);
-
-  useEffect(() => {
-    fetchSubmittedFiles();
-  }, [fetchSubmittedFiles]);
+  const [submitted] = useWorkspaceQuery(`files:${projId}:${stageId}:${taskId}`, () =>
+    getTaskFiles(projId, stageId, taskId)
+  );
+  const submittedFiles: DownloadableFile[] = submitted || [];
 
   useEffect(() => {
     const handleDragEnter = (e: DragEvent) => {
@@ -120,15 +97,27 @@ const SubmissionCard = ({
         }
         await Promise.all(
           files.map(async ({ file }) => {
-            const storageRef = ref(storage, `tasksSubmission/${taskId}/${file.name}`);
-            await uploadBytes(storageRef, file, {
-              contentDisposition: `attachment; filename="${file.name}"`,
+            const type = file.type || "application/octet-stream";
+            const { key, url } = await prepareTaskFileUpload(
+              projId,
+              stageId,
+              taskId,
+              file.name,
+              type,
+              file.size
+            );
+            const response = await fetch(url, {
+              method: "PUT",
+              body: file,
+              headers: { "Content-Type": type, "If-None-Match": "*" },
             });
+            if (!response.ok) throw new Error("File upload failed");
+            await finishTaskFileUpload(projId, stageId, taskId, key, file.name, type, file.size);
           })
         );
         toast.success("Files uploaded successfully!");
         setFiles([]);
-        fetchSubmittedFiles();
+        invalidateWorkspace();
       } catch (error) {
         if (error instanceof Error) {
           toast.error(`Failed to upload files: ${error.message}`);
@@ -154,20 +143,20 @@ const SubmissionCard = ({
               {submittedFiles.map(({ id, name, url }) => (
                 <div
                   key={id}
-                  className="bg-green-50 border border-green-200 p-3 rounded-lg hover:bg-green-100 transition-colors"
+                  className="rounded-lg border border-green-500/25 bg-green-500/10 p-3 transition-colors hover:bg-green-500/15"
                 >
                   <div className="flex items-center space-x-3">
-                    <File className="h-5 w-5 text-green-600" />
+                    <File className="h-5 w-5 text-green-700 dark:text-green-400" />
                     <div className="flex-1 min-w-0">
                       <a
                         href={url}
                         download={name}
-                        className="text-sm font-medium text-green-700 hover:text-green-800 hover:underline block truncate"
+                        className="block truncate text-sm font-medium text-green-800 hover:text-green-900 hover:underline dark:text-green-300 dark:hover:text-green-200"
                         title={name}
                       >
                         {name}
                       </a>
-                      <p className="text-xs text-green-600">Submitted</p>
+                      <p className="text-xs text-green-700 dark:text-green-400">Submitted</p>
                     </div>
                   </div>
                 </div>
@@ -185,28 +174,31 @@ const SubmissionCard = ({
             </h4>
             <div className="grid grid-cols-1 gap-3">
               {files.map(({ id, file }) => (
-                <div key={id} className="bg-orange-50 border border-orange-200 p-3 rounded-lg">
+                <div
+                  key={id}
+                  className="rounded-lg border border-orange-500/25 bg-orange-500/10 p-3"
+                >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3 flex-1 min-w-0">
-                      <File className="h-5 w-5 text-orange-600" />
+                      <File className="h-5 w-5 text-orange-700 dark:text-orange-400" />
                       <div className="flex-1 min-w-0">
                         <p
-                          className="text-sm font-medium text-orange-700 truncate"
+                          className="truncate text-sm font-medium text-orange-800 dark:text-orange-300"
                           title={file.name}
                         >
                           {file.name}
                         </p>
-                        <p className="text-xs text-orange-600">
+                        <p className="text-xs text-orange-700 dark:text-orange-400">
                           {(file.size / 1024 / 1024).toFixed(2)} MB
                         </p>
                       </div>
                     </div>
                     <button
                       onClick={() => removeFile(id)}
-                      className="p-1 hover:bg-orange-200 rounded-md transition-colors"
+                      className="rounded-md p-1 transition-colors hover:bg-orange-500/20"
                       title="Remove file"
                     >
-                      <X className="h-4 w-4 text-orange-600" />
+                      <X className="h-4 w-4 text-orange-700 dark:text-orange-400" />
                     </button>
                   </div>
                 </div>
@@ -219,22 +211,22 @@ const SubmissionCard = ({
         {!task?.isCompleted && (
           <div className="space-y-4">
             <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <Upload className="h-4 w-4 text-blue-500" />
+              <Upload className="h-4 w-4 text-brand" />
               Upload Files
             </h4>
 
             {/* Check if user is assigned to this task */}
-            {task?.assignee === user?.primaryEmailAddress?.emailAddress ? (
+            {task?.assignee === user?.email ? (
               <>
                 <div
-                  className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-blue-400 transition-colors bg-muted/50 hover:bg-blue-50"
+                  className="border border-dashed border-border rounded-lg p-6 text-center hover:border-brand/40 transition-colors bg-muted/50 hover:bg-brand/5"
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={handleDrop}
                 >
                   <Upload className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground mb-2">
                     Drag & drop files here, or{" "}
-                    <label className="text-blue-600 hover:text-blue-700 cursor-pointer font-medium">
+                    <label className="cursor-pointer font-medium text-brand hover:text-brand/80">
                       browse
                       <Input
                         id="fileUpload"
@@ -254,7 +246,7 @@ const SubmissionCard = ({
                   <Button
                     onClick={handleSubmit}
                     disabled={isSubmittingPending || taskLocked}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                    className="w-full"
                   >
                     {isSubmittingPending ? (
                       <>
@@ -274,7 +266,7 @@ const SubmissionCard = ({
             ) : (
               <div className="text-center py-6 bg-muted/50 rounded-lg border border-border">
                 <div className="flex flex-col items-center space-y-3">
-                  <Target className="h-8 w-8 text-gray-300" />
+                  <Target className="h-8 w-8 text-muted-foreground" />
                   <div className="space-y-1">
                     <p className="text-foreground font-medium text-sm">
                       {task?.assignee
@@ -299,12 +291,12 @@ const SubmissionCard = ({
 
       {isDragging && (
         <div
-          className="fixed inset-0 bg-gray-900/20 backdrop-blur-sm z-50 flex items-center justify-center"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/20 backdrop-blur-sm"
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
           onDragLeave={() => setIsDragging(false)}
         >
-          <div className="bg-card p-4 md:p-8 rounded-lg shadow-lg flex flex-col items-center space-y-4">
+          <div className="bg-card p-4 md:p-8 rounded-lg flex flex-col items-center space-y-4">
             <Upload className="h-8 w-8 md:h-12 md:w-12 text-muted-foreground" />
             <p className="text-sm md:text-base text-muted-foreground">Drop your files here</p>
           </div>

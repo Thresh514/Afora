@@ -14,6 +14,10 @@ const config: Config = {
           DEFAULT: "var(--afora)",
           hover: "var(--afora-hover)",
         },
+        brand: {
+          DEFAULT: "hsl(var(--brand) / <alpha-value>)",
+          foreground: "hsl(var(--brand-foreground) / <alpha-value>)",
+        },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

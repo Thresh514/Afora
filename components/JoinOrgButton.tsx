@@ -12,9 +12,9 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/lib/auth-client";
 import { toast } from "sonner";
-import { inviteUserToOrg } from "@/actions/actions";
+import { inviteUserToOrg } from "@/lib/client-actions";
 
 function JoinOrgButton({
   isOpen,
@@ -35,8 +35,8 @@ function JoinOrgButton({
 
     startTransition(async () => {
       const { success, message } =
-        user && user.id && user.primaryEmailAddress
-          ? await inviteUserToOrg(orgCode, user.primaryEmailAddress.emailAddress, "member")
+        user && user.id && user.email
+          ? await inviteUserToOrg(orgCode, user.email, "member")
           : { success: false, message: "user does not exist" };
       if (success && orgCode && orgCode.trim()) {
         // console.log("Successfully joined");

@@ -1,26 +1,25 @@
-"use client";
-
-import ProjectPage from "@/components/ProjectPage";
-import { useParams, useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
-import { useEffect } from "react";
-
-export default function ProjPage() {
-  const params = useParams();
-  const { id, projId } = params;
-
-  const { isSignedIn, isLoaded } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      router.replace("/login");
-    }
-  }, [isLoaded, isSignedIn, router]);
-
+import ClientPage from "./client-page";
+import { WorkspaceHydration } from "@/lib/server/workspace-hydration";
+import { getTeam, getStages } from "@/lib/server/services/queries";
+import { getProjectStats } from "@/lib/server/services/analytics";
+export default async function Page({ params }: { params: Promise<{ projId: string }> }) {
+  const { projId } = await params;
   return (
-    <div className="flex flex-col h-full">
-      {isSignedIn && <ProjectPage id={id as string} projId={projId as string} />}
-    </div>
+    <WorkspaceHydration
+      queries={[
+        [`team:${projId}`, () => getTeam(projId)],
+        [`stages:${projId}`, () => getStages(projId)],
+        [
+          `stats:${projId}`,
+          async () => {
+            const result = await getProjectStats(projId);
+            if (!result.success) throw new Error(result.message);
+            return result.data || null;
+          },
+        ],
+      ]}
+    >
+      <ClientPage />
+    </WorkspaceHydration>
   );
 }

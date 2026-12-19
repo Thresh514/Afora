@@ -2,11 +2,11 @@ import React from "react";
 
 const LoadingSpinner = () => {
   return (
-    <div className="fixed top-0 left-0 w-full h-full bg-gray-200 bg-opacity-75 flex justify-center items-center">
+    <div className="fixed top-0 left-0 w-full h-full bg-background/75 flex justify-center items-center">
       <div role="status" className="flex items-center justify-center">
         <svg
           aria-hidden="true"
-          className="w-16 h-16 text-gray-200 animate-spin dark:text-muted-foreground fill-[#6F61EF]"
+          className="w-16 h-16 text-border animate-spin fill-brand"
           viewBox="0 0 100 101"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"

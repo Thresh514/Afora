@@ -1,11 +1,10 @@
 "use client";
 
-import { db } from "@/firebase";
-import { useAuth, useUser } from "@clerk/nextjs";
-import { collection, doc, getDoc } from "firebase/firestore";
+import { getTeam, getStages } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
+import { useAuth, useUser } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition, useCallback } from "react";
-import { useCollection, useDocument } from "react-firebase-hooks/firestore";
+import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { Project, Stage, teamCharterQuestions, TeamCompatibilityAnalysis } from "@/types/types";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,13 +42,8 @@ import {
 import { AlertDialogTrigger } from "@radix-ui/react-alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@radix-ui/react-label";
-import {
-  setTeamCharter,
-  updateProjectTitle,
-  updateStages,
-  getProjectStats,
-  getTeamAnalysis,
-} from "@/actions/actions";
+import { getProjectStats, getTeamAnalysis } from "@/lib/client-queries";
+import { setTeamCharter, updateProjectTitle, updateStages } from "@/lib/client-actions";
 import { HoverCard, HoverCardTrigger } from "@radix-ui/react-hover-card";
 import { HoverCardContent } from "@/components/ui/hover-card";
 import { ReorderIcon } from "@/components/ReorderIcon";
@@ -57,7 +51,7 @@ import { useDispatch } from "react-redux";
 import { updateStatus } from "@/lib/store/features/stageStatus/stageStatusSlice";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useClerkAvatarMap } from "@/hooks/useClerkAvatarMap";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 import { Badge } from "@/components/ui/badge";
 import { ErrorInfo, showErrorToast } from "./ErrorDisplay";
 import {
@@ -103,20 +97,16 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [reorderedStages, setReorderedStages] = useState<Stage[]>([]);
   const dragControl = useDragControls();
-  const [projectStats, setProjectStats] = useState<ProjectStats | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [analysisLoading, setAnalysisLoading] = useState(true);
-  const [analysisData, setAnalysisData] = useState<{
-    analysis: TeamCompatibilityAnalysis;
-    timestamp: Date;
-  } | null>(null);
 
   // State for member management dialogs
   const [removeMemberDialogOpen, setRemoveMemberDialogOpen] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<string | null>(null);
 
-  const [projData, projLoading, projError] = useDocument(doc(db, "projects", projId));
-  const proj = projData?.data() as Project;
+  const [projData, projLoading, projError] = useWorkspaceQuery(`team:${projId}`, () =>
+    getTeam(projId)
+  );
+  const proj = projData as Project;
   const [projTitle, setProjTitle] = useState(proj?.title || "");
 
   // Define the 'newStageTitle' state
@@ -124,13 +114,8 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
 
   // check if user is team member (admin or regular member can create stages)
   useEffect(() => {
-    if (user?.primaryEmailAddress?.emailAddress && proj) {
-      const userEmail = user.primaryEmailAddress.emailAddress;
-      const admins = proj?.admins || [];
-      // const members = proj?.members || []; // Commented out for now
-      // const isTeamMember = admins.includes(userEmail) || members.includes(userEmail); // Commented out for now
-      const isUserAdmin = admins.includes(userEmail); // Check if user is actually an admin
-      setIsAdmin(isUserAdmin); // Only set isAdmin to true if user is actually an admin
+    if (user?.email && proj) {
+      setIsAdmin(proj.groupRole === "admin");
     }
   }, [user, proj]);
 
@@ -141,54 +126,29 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
     }
   }, [isLoaded, isSignedIn, router]);
 
-  // load project stats
-  const loadProjectStats = useCallback(async () => {
-    try {
-      // load project stats
-      const statsResult = await getProjectStats(projId);
-      if (statsResult.success && statsResult.data) {
-        setProjectStats(statsResult.data);
-      }
-    } catch (error) {
-      console.error("Error loading project stats:", error);
+  const [projectStats] = useWorkspaceQuery<ProjectStats | null>(`stats:${projId}`, async () => {
+    const result = await getProjectStats(projId);
+    if (!result.success) throw new Error(result.message);
+    return result.data || null;
+  });
+  const [analysisResult, analysisLoading] = useWorkspaceQuery(
+    proj?.hasTeamAnalysis ? `analysis:${projId}` : null,
+    async () => {
+      const result = await getTeamAnalysis(projId);
+      if (!result.success) throw new Error(result.message);
+      return result.data || null;
     }
-  }, [projId]);
-
-  // load data
-  useEffect(() => {
-    if (projId) {
-      loadProjectStats();
-    }
-  }, [projId, loadProjectStats]);
-
-  // load team analysis report
-  useEffect(() => {
-    const loadTeamAnalysis = async () => {
-      if (projId) {
-        try {
-          setAnalysisLoading(true);
-          const projectDoc = await getDoc(doc(db, "projects", projId));
-          const projectData = projectDoc.data();
-
-          if (projectData?.lastTeamAnalysis?.filePath) {
-            // if there is existing analysis, load it
-            const result = await getTeamAnalysis(projId);
-            if (result.success && result.data) {
-              setAnalysisData({
-                analysis: result.data.analysis,
-                timestamp: new Date(result.data.timestamp),
-              });
-            }
+  );
+  const analysisData = useMemo(
+    () =>
+      analysisResult
+        ? {
+            analysis: analysisResult.analysis as TeamCompatibilityAnalysis,
+            timestamp: new Date(analysisResult.timestamp),
           }
-        } catch (error) {
-          console.error("Error checking team analysis:", error);
-        } finally {
-          setAnalysisLoading(false);
-        }
-      }
-    };
-    loadTeamAnalysis();
-  }, [projId]);
+        : null,
+    [analysisResult]
+  );
 
   useEffect(() => {
     if (!isEditing) {
@@ -196,15 +156,15 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
     }
   }, [proj, isEditing]);
 
-  const [stagesData, stagesLoading, stagesError] = useCollection(
-    collection(db, "projects", projId, "stages")
+  const [stagesData, stagesLoading, stagesError] = useWorkspaceQuery(`stages:${projId}`, () =>
+    getStages(projId)
   );
-  const [teamCharterData, loading, error] = useDocument(doc(db, "projects", projId));
+  const [teamCharterData, loading, error] = [projData, projLoading, projError];
 
   // 当teamCharterData加载完成后，设置responses的初始值
   useEffect(() => {
     if (teamCharterData && !loading && !error) {
-      const savedResponses = teamCharterData.data()?.teamCharterResponse || [];
+      const savedResponses = teamCharterData?.teamCharterResponse || [];
       if (savedResponses.length > 0) {
         // 确保所有响应都是字符串，避免 undefined 值
         const cleanResponses = new Array(teamCharterQuestions.length)
@@ -216,13 +176,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
   }, [teamCharterData, loading, error]);
 
   const stages: Stage[] = useMemo(() => {
-    return (
-      stagesData?.docs
-        .map((doc) => ({
-          ...(doc.data() as Stage),
-        }))
-        .sort((a, b) => a.order - b.order) || []
-    );
+    return [...(stagesData || [])].sort((a, b) => a.order - b.order) || [];
   }, [stagesData]);
 
   // Update reorderedStages when stages change
@@ -247,18 +201,16 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
 
   const projectMembers = useMemo(() => {
     if (!proj) return [];
-    const allMembers = Array.from(
-      new Set([...(proj.members || []), ...(proj.admins || []), ...(proj.adminsAsUsers || [])])
-    );
+    const allMembers = Array.from(new Set(proj.members || []));
     return allMembers.sort((a, b) => {
-      const aIsAdmin = proj.admins?.includes(a) || proj.adminsAsUsers?.includes(a) || false;
-      const bIsAdmin = proj.admins?.includes(b) || proj.adminsAsUsers?.includes(b) || false;
+      const aIsAdmin = proj.groupAdmins?.includes(a) || false;
+      const bIsAdmin = proj.groupAdmins?.includes(b) || false;
       if (aIsAdmin === bIsAdmin) return 0;
       return aIsAdmin ? -1 : 1;
     });
   }, [proj]);
 
-  const { getUrl: memberClerkAvatarUrl } = useClerkAvatarMap(projectMembers);
+  const { getUrl: memberAvatarUrl } = useProfileAvatarMap(projectMembers);
 
   // Early return for loading and error states
   if (stagesLoading || projLoading) {
@@ -309,7 +261,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
           return;
         }
 
-        // Filter out undefined values and replace with empty strings to avoid Firestore errors
+        // Filter out undefined values and replace with empty strings to keep the answers serializable
         const cleanResponses = responses.map((response) => response || "");
         const result = await setTeamCharter(projId, cleanResponses);
 
@@ -366,7 +318,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
     });
   };
 
-  const handleEditSave = () => {
+  const handleEditSave = async () => {
     try {
       const stageUpdates: Stage[] = [];
       reorderedStages.forEach((stage, _index) => {
@@ -391,12 +343,15 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
         (stage) => !reorderedStages.some((reorderedStage) => reorderedStage.id === stage.id)
       );
       const stagesToDeleteIds = stagesToDelete.map((stage) => stage.id);
-      updateStages(projId, stageUpdates, stagesToDeleteIds);
+      const updated = await updateStages(projId, stageUpdates, stagesToDeleteIds);
+      if (!updated.success) throw new Error(updated.message);
 
       if (proj && projTitle !== proj.title) {
-        updateProjectTitle(projId, projTitle);
+        const renamed = await updateProjectTitle(projId, projTitle);
+        if (!renamed.success) throw new Error(renamed.message);
       }
       toast.success("Roadmap & Stages updated successfully!");
+      setIsEditing(false);
     } catch (error) {
       console.error("Error updating Roadmap & Stages:", error);
       toast.error("Failed to update Roadmap & Stages");
@@ -404,43 +359,26 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
   };
 
   // 参与团队分析的人 = members + adminsAsUsers（不含未参与的管理员）
-  const analysisParticipants = Array.from(
-    new Set([...(proj?.members || []), ...(proj?.adminsAsUsers || [])])
-  );
+  const analysisParticipants = proj?.analysisMembers || proj?.members || [];
 
   return (
-    <div className="flex flex-col w-full h-full bg-muted">
+    <div className="flex flex-col w-full h-full bg-background">
       {/* Header Section - similar to organization page background image style */}
       <div className="relative">
-        <div
-          className="bg-gradient-to-r from-[#6F61EF] to-purple-600 h-64 flex items-center justify-center bg-cover bg-center"
-          style={{
-            backgroundImage: `linear-gradient(135deg, #6F61EF 0%, #8B7ED8 50%, #B794F6 100%)`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        >
-          {/* semi-transparent card - similar to organization page design */}
-          <div
-            className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-6 m-6 w-full max-w-8xl"
-            style={{
-              background: "rgba(255,255,255,0.15)",
-              WebkitBackdropFilter: "blur(10px)",
-              backdropFilter: "blur(10px)",
-              border: "1px solid rgba(255,255,255,0.2)",
-            }}
-          >
+        <div className="h-64 flex items-center justify-center border-b border-border bg-muted">
+          {/* Header card */}
+          <div className="rounded-lg border border-border bg-card p-6 m-6 w-full max-w-8xl">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               {/* project information section */}
               <div className="flex-1 space-y-4">
                 <div className="flex items-center justify-between mb-3">
-                  <h1 className="text-3xl md:text-4xl font-bold text-white">
+                  <h1 className="font-app-display text-3xl md:text-4xl text-foreground">
                     {isEditing ? (
                       <input
                         type="text"
                         value={projTitle}
                         onChange={(e) => setProjTitle(e.target.value)}
-                        className="bg-transparent border-b-2 border-white text-white placeholder-gray-200 focus:outline-none focus:border-border"
+                        className="bg-transparent border-b-2 border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand"
                         style={{
                           width: `${Math.max(projTitle.length, 10)}ch`,
                         }}
@@ -454,7 +392,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-white hover:bg-white/20 transition-colors"
+                        className="text-foreground hover:bg-accent transition-colors"
                       >
                         <Trophy className="h-4 w-4 mr-1" />
                         Leaderboard
@@ -465,14 +403,16 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                       size="sm"
                       className={
                         isEditing
-                          ? "bg-white text-[#6F61EF] hover:bg-muted"
-                          : "text-white hover:bg-white/20 transition-colors"
+                          ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                          : "text-foreground hover:bg-accent transition-colors"
                       }
+                      disabled={isPending}
                       onClick={() => {
                         if (isEditing) {
-                          handleEditSave();
+                          startTransition(handleEditSave);
+                        } else {
+                          setIsEditing(true);
                         }
-                        setIsEditing(!isEditing);
                       }}
                     >
                       {isEditing ? "Save" : "Edit"}
@@ -486,7 +426,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-white hover:bg-white/20 transition-colors"
+                        className="text-foreground hover:bg-accent transition-colors"
                         onClick={() => {
                           setIsEditing(false);
                           setReorderedStages(
@@ -503,20 +443,22 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                 </div>
 
                 <div className="flex items-center justify-between mb-2">
-                  <h2 className="text-xl md:text-2xl font-semibold text-white">Team Overview</h2>
+                  <h2 className="text-xl md:text-2xl font-semibold text-foreground">
+                    Team Overview
+                  </h2>
                   {stages && stages.length > 0 && (
-                    <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg px-4 py-3 inline-flex items-center gap-4">
+                    <div className="bg-muted rounded-lg px-4 py-3 inline-flex items-center gap-4">
                       <div className="flex items-center gap-3">
-                        <span className="text-white text-sm font-medium">Progress:</span>
-                        <div className="bg-white bg-opacity-30 rounded-full h-2 w-48 overflow-hidden">
+                        <span className="text-foreground text-sm font-medium">Progress:</span>
+                        <div className="bg-muted-foreground/20 rounded-full h-2 w-48 overflow-hidden">
                           <div
-                            className="h-full bg-card rounded-full transition-all duration-500"
+                            className="h-full bg-brand rounded-full transition-all duration-500"
                             style={{
                               width: `${(stages.reduce((acc, stage) => acc + stage.tasksCompleted, 0) / stages.reduce((acc, stage) => acc + stage.totalTasks, 0)) * 100}%`,
                             }}
                           />
                         </div>
-                        <span className="font-bold text-white text-lg min-w-[3rem]">
+                        <span className="font-semibold tabular-nums text-foreground text-lg min-w-[3rem]">
                           {Math.round(
                             (stages.reduce((acc, stage) => acc + stage.tasksCompleted, 0) /
                               stages.reduce((acc, stage) => acc + stage.totalTasks, 0)) *
@@ -537,17 +479,17 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
       {/* Content Section with Tabs */}
       <div className="flex-1 p-6">
         <Tabs defaultValue="roadmap" className="w-full">
-          <TabsList className="mb-6 grid min-h-10 w-full grid-cols-2 rounded-lg border border-border/70 bg-muted/60 p-1 text-muted-foreground shadow-sm">
+          <TabsList className="mb-6 grid min-h-10 w-full grid-cols-2 rounded-lg bg-muted p-1 text-muted-foreground">
             <TabsTrigger
               value="roadmap"
-              className="flex w-full items-center justify-center gap-2 rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+              className="flex w-full items-center justify-center gap-2 rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground"
             >
               <Target className="h-4 w-4" />
               Team Roadmap
             </TabsTrigger>
             <TabsTrigger
               value="team-analytics"
-              className="flex w-full items-center justify-center gap-2 rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+              className="flex w-full items-center justify-center gap-2 rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground"
             >
               <BarChart3 className="h-4 w-4" />
               Team Information
@@ -560,7 +502,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
               <Card className="mb-6">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <BarChart3 className="h-5 w-5 text-blue-600" />
+                    <BarChart3 className="h-5 w-5 text-brand" />
                     Team Statistics
                   </CardTitle>
                 </CardHeader>
@@ -568,19 +510,17 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                   <div className="grid grid-cols-6 gap-4">
                     <div className="text-center flex flex-row items-center gap-2">
                       <div className="text-sm text-muted-foreground">Total Tasks:</div>
-                      <div className="text-xl font-bold text-blue-600">
-                        {projectStats.totalTasks}
-                      </div>
+                      <div className="text-xl font-bold text-brand">{projectStats.totalTasks}</div>
                     </div>
                     <div className="text-center flex flex-row items-center gap-2">
                       <div className="text-sm text-muted-foreground">Completed:</div>
-                      <div className="text-xl font-bold text-green-600">
+                      <div className="text-xl font-semibold text-green-700 dark:text-green-400">
                         {projectStats.completedTasks}
                       </div>
                     </div>
                     <div className="text-center flex flex-row items-center gap-2">
                       <div className="text-sm text-muted-foreground">Assigned:</div>
-                      <div className="text-xl font-bold text-yellow-600">
+                      <div className="text-xl font-semibold text-yellow-700 dark:text-yellow-400">
                         {projectStats.assignedTasks}
                       </div>
                     </div>
@@ -592,13 +532,13 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                     </div>
                     <div className="text-center flex flex-row items-center gap-2">
                       <div className="text-sm text-muted-foreground">Overdue:</div>
-                      <div className="text-xl font-bold text-red-600">
+                      <div className="text-xl font-semibold text-red-700 dark:text-red-400">
                         {projectStats.overdueTasks}
                       </div>
                     </div>
                     <div className="text-center flex flex-row items-center gap-2">
                       <div className="text-sm text-muted-foreground">Completion Rate:</div>
-                      <div className="text-xl font-bold text-purple-600">
+                      <div className="text-xl font-bold text-brand">
                         {projectStats.completionRate.toFixed(1)}%
                       </div>
                     </div>
@@ -609,7 +549,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
 
             <div className="space-y-6">
               {stages.length === 0 ? (
-                <div className="bg-card rounded-lg shadow-sm border p-8 text-center space-y-6">
+                <div className="bg-card rounded-lg border p-8 text-center space-y-6">
                   <div className="text-muted-foreground">
                     <h3 className="text-lg font-medium mb-2">No stages yet</h3>
                     <p className="text-muted-foreground">
@@ -621,7 +561,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                     <GenerateTasksButton
                       orgId={id}
                       projId={projId}
-                      teamCharterResponses={teamCharterData?.data()?.teamCharterResponse || []}
+                      teamCharterResponses={teamCharterData?.teamCharterResponse || []}
                     />
                     <AlertDialog open={isTeamCharterOpen} onOpenChange={setIsTeamCharterOpen}>
                       <AlertDialogTrigger asChild>
@@ -707,12 +647,14 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                       </AlertDialogHeader>
 
                       <div className="space-y-4">
-                        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                        <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
                           <div className="flex items-start gap-3">
                             <AlertTriangle className="h-5 w-5 text-red-500 mt-0.5" />
                             <div className="flex-1">
-                              <h4 className="font-medium text-red-800 mb-2">Error Details:</h4>
-                              <p className="text-sm text-red-700">
+                              <h4 className="font-medium text-red-800 dark:text-red-300 mb-2">
+                                Error Details:
+                              </h4>
+                              <p className="text-sm text-red-700 dark:text-red-300">
                                 {charterSaveError?.message ||
                                   "Please complete all required questions before saving."}
                               </p>
@@ -720,21 +662,21 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                           </div>
                         </div>
 
-                        <div className="rounded-lg border border-primary/35 bg-primary/12 p-4">
+                        <div className="rounded-lg border border-brand/20 bg-brand/5 p-4">
                           <div className="flex items-start gap-3">
-                            <Info className="h-5 w-5 text-blue-500 mt-0.5" />
+                            <Info className="h-5 w-5 text-brand mt-0.5" />
                             <div className="flex-1">
-                              <h4 className="font-medium text-blue-800 mb-2">
-                                Required Questions:
-                              </h4>
-                              <ul className="text-sm text-blue-700 space-y-1">
+                              <h4 className="font-medium text-brand mb-2">Required Questions:</h4>
+                              <ul className="text-sm text-foreground space-y-1">
                                 <li>
                                   • Question 1: What is the main mission/vision of the project?
                                 </li>
                                 <li>• Question 2: List key project milestones</li>
                                 <li>• Question 3: Expected project duration (in weeks)</li>
                               </ul>
-                              <p className="text-sm text-blue-600 mt-2">Questions 4 is optional.</p>
+                              <p className="text-sm text-muted-foreground mt-2">
+                                Questions 4 is optional.
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -751,7 +693,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
               ) : (
                 <div className="space-y-6">
                   {isEditing ? (
-                    <div className="bg-card rounded-lg shadow-sm border p-6">
+                    <div className="bg-card rounded-lg border p-6">
                       <h3 className="text-lg font-semibold mb-4 text-foreground">Edit Stages</h3>
                       <Reorder.Group
                         axis="y"
@@ -770,7 +712,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                               <div className="w-full flex items-center gap-4">
                                 <ReorderIcon dragControls={dragControl} />
                                 <div
-                                  className={`w-full block flex-1 p-4 bg-muted/50 rounded-lg border hover:shadow-md transition-all duration-300 cursor-grab`}
+                                  className={`w-full block flex-1 p-4 bg-muted/50 rounded-lg border border-transparent hover:bg-muted transition-colors duration-300 cursor-grab`}
                                 >
                                   <div className="flex w-full justify-between items-center">
                                     <span className="w-full text-lg font-semibold">
@@ -798,7 +740,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                                           <HoverCardTrigger>
                                             <Clock className="mr-4 text-muted-foreground" />
                                           </HoverCardTrigger>
-                                          <HoverCardContent className="p-2 bg-gray-800 text-white rounded-md shadow-lg">
+                                          <HoverCardContent className="p-2 bg-popover text-popover-foreground border border-border rounded-md">
                                             <p className="text-sm">
                                               This stage has not started yet. Click to view details.
                                             </p>
@@ -810,7 +752,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                                           <HoverCardTrigger>
                                             <NotepadText className="mr-4 text-yellow-500" />
                                           </HoverCardTrigger>
-                                          <HoverCardContent className="p-2 bg-gray-800 text-white rounded-md shadow-lg">
+                                          <HoverCardContent className="p-2 bg-popover text-popover-foreground border border-border rounded-md">
                                             <p className="text-sm">
                                               This stage is in progress. Keep going!
                                             </p>
@@ -822,7 +764,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                                           <HoverCardTrigger>
                                             <CircleCheck className="mr-4 text-green-500" />
                                           </HoverCardTrigger>
-                                          <HoverCardContent className="p-2 bg-gray-800 text-white rounded-md shadow-lg">
+                                          <HoverCardContent className="p-2 bg-popover text-popover-foreground border border-border rounded-md">
                                             <p className="text-sm">
                                               This stage is completed. Great job!
                                             </p>
@@ -879,7 +821,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                       </Reorder.Group>
                       <div className="w-full flex items-center mt-4 gap-4">
                         <ReorderIcon dragControls={dragControl} />
-                        <div className="w-full block flex-1 p-4 bg-gray-200 rounded-lg border-2 border-dashed border-border hover:border-border transition-colors duration-300 cursor-pointer">
+                        <div className="w-full block flex-1 p-4 bg-muted rounded-lg border border-dashed border-border hover:border-brand/40 transition-colors duration-300 cursor-pointer">
                           <div className="flex w-full justify-between items-center">
                             <Button
                               variant="ghost"
@@ -904,14 +846,14 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                       </div>
                     </div>
                   ) : (
-                    <div className="bg-card rounded-lg shadow-sm border p-6 space-y-4">
+                    <div className="bg-card rounded-lg border p-6 space-y-4">
                       <h3 className="text-lg font-semibold mb-4 text-foreground">Team Stages</h3>
                       {stages.map((stage, index) => (
                         <HoverCard key={stage.id}>
                           <HoverCardTrigger asChild>
                             <Link
                               href={`/org/${id}/proj/${projId}/stage/${stage.id}`}
-                              className={`block rounded-lg border-2 p-4 transition-all duration-300 hover:shadow-sm ${stageStatus[index] === 1 ? "border-green-300/40 bg-green-500/12 hover:border-green-300/60" : "bg-muted/50"}`}
+                              className={`block rounded-lg border p-4 transition-colors duration-300 ${stageStatus[index] === 1 ? "border-green-300/40 bg-green-500/12 hover:border-green-300/60" : "border-transparent bg-muted/50"}`}
                             >
                               <div className="flex w-full justify-between items-center">
                                 <span className="text-lg font-semibold">
@@ -947,7 +889,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <UsersIcon className="h-5 w-5 text-blue-600" />
+                    <UsersIcon className="h-5 w-5 text-brand" />
                     Team Members
                   </CardTitle>
                   {isAdmin && (
@@ -969,10 +911,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                     <div className="grid gap-3">
                       {projectMembers.map((member: string, index: number) => {
                         // 检查是否是管理员（包括 admins 和 adminsAsUsers）
-                        const isMemberAdmin =
-                          proj?.admins?.includes(member) ||
-                          proj?.adminsAsUsers?.includes(member) ||
-                          false;
+                        const isMemberAdmin = proj?.groupAdmins?.includes(member) || false;
                         return (
                           <div
                             key={index}
@@ -980,11 +919,11 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                           >
                             <Avatar className="h-10 w-10">
                               <AvatarImage
-                                src={memberClerkAvatarUrl(member) || undefined}
+                                src={memberAvatarUrl(member) || undefined}
                                 alt=""
                                 className="object-cover"
                               />
-                              <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white font-medium">
+                              <AvatarFallback className="bg-accent text-accent-foreground font-medium">
                                 {member.charAt(0).toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
@@ -993,9 +932,9 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                               <div className="flex items-center gap-2 mt-1">
                                 <Badge
                                   variant={isMemberAdmin ? "default" : "secondary"}
-                                  className={`text-xs ${isMemberAdmin ? "bg-blue-600 text-white" : ""}`}
+                                  className={`text-xs ${isMemberAdmin ? "bg-brand/10 text-brand" : ""}`}
                                 >
-                                  {isMemberAdmin ? "Admin" : "Team Member"}
+                                  {isMemberAdmin ? "Group Admin" : "Team Member"}
                                 </Badge>
                               </div>
                             </div>
@@ -1024,7 +963,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                                       trigger={
                                         <div className="flex items-center w-full px-2 py-1.5 text-sm cursor-pointer hover:bg-muted rounded-sm">
                                           <EditIcon className="h-4 w-4 mr-2" />
-                                          Change Role
+                                          Change Group Role
                                         </div>
                                       }
                                     />
@@ -1051,7 +990,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                   </div>
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
-                    <UsersIcon className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                    <UsersIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground/60" />
                     <p className="text-lg font-medium">No team members assigned</p>
                     <p className="text-sm">Add team members to start collaboration</p>
                   </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { getMyProfile } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
 import React, { useEffect, useState } from "react";
 import {
   AlertDialog,
@@ -16,16 +18,13 @@ import { Label } from "./ui/label";
 import { Switch } from "./ui/switch";
 import { Textarea } from "./ui/textarea";
 import { Progress } from "@/components/ui/progress";
-import { createNewUser, setUserOnboardingSurvey } from "@/actions/actions";
+import { setUserOnboardingSurvey } from "@/lib/client-actions";
 import { toast } from "sonner";
-import { db } from "@/firebase";
-import { useDocument } from "react-firebase-hooks/firestore";
-import { doc } from "firebase/firestore";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/lib/auth-client";
 import { appTags } from "@/types/types";
 import type { OnboardingPayload, NotificationPreference } from "@/types/types";
 import { Copy, Plus, X } from "lucide-react";
-import { useAnimations } from "@/contexts/AnimationContext";
+import { useAnimations } from "@/components/providers/AnimationContext";
 
 const STEPS = ["Welcome", "Notifications", "Soft Skills", "Target Industry", "Aspirations"];
 const TOTAL_STEPS = STEPS.length;
@@ -51,8 +50,11 @@ const AppOnboarding = () => {
   const [submitting, setSubmitting] = useState(false);
 
   const { user } = useUser();
-  const userEmail = user?.primaryEmailAddress?.emailAddress;
-  const [userData, loading, error] = useDocument(userEmail ? doc(db, "users", userEmail) : null);
+  const userEmail = user?.email;
+  const [userData, loading, error] = useWorkspaceQuery(
+    userEmail ? `self:${userEmail}` : null,
+    getMyProfile
+  );
 
   useEffect(() => {
     setIsOpen(true);
@@ -60,16 +62,10 @@ const AppOnboarding = () => {
   }, []);
 
   useEffect(() => {
-    if (user?.primaryEmailAddress?.emailAddress) {
-      setEmail(user.primaryEmailAddress.emailAddress);
+    if (user?.email) {
+      setEmail(user.email);
     }
-  }, [user?.primaryEmailAddress?.emailAddress]);
-
-  useEffect(() => {
-    if (user?.primaryEmailAddress && user.username && user.imageUrl) {
-      createNewUser(user.primaryEmailAddress.toString(), user.username, user.imageUrl);
-    }
-  }, [user]);
+  }, [user?.email]);
 
   const toggleSoftSkill = (tag: string) => {
     setSoftSkills((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
@@ -151,8 +147,8 @@ const AppOnboarding = () => {
 
   if (loading) return null;
   if (error) return <div>Onboarding error: {error.message}</div>;
-  // Don't unmount while showing the security code (Firestore already has onboardingSurveyResponse)
-  const hasCompletedOnboarding = !!userData?.data()?.onboardingSurveyResponse;
+  // Don't unmount while showing the security code (the onboarding responses are already saved)
+  const hasCompletedOnboarding = !!userData?.onboardingSurveyResponse;
   if (!userData || (hasCompletedOnboarding && !securityCode)) {
     return null;
   }

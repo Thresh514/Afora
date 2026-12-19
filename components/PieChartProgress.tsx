@@ -10,6 +10,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { useCssColor } from "@/hooks/useCssColor";
 
 export function PieChartProgress({
   tasksCompleted,
@@ -18,23 +19,25 @@ export function PieChartProgress({
   tasksCompleted: number;
   totalTasks: number;
 }) {
+  const completedFill = useCssColor("--foreground", "#191B1E");
+  const remainingFill = useCssColor("--border", "#E5E3DF");
   const chartData = [
-    { status: "Completed", counts: tasksCompleted, fill: "#000000" },
+    { status: "Completed", counts: tasksCompleted, fill: completedFill },
     {
       status: "In Progress",
       counts: totalTasks - tasksCompleted,
-      fill: "#e5e7eb",
+      fill: remainingFill,
     },
   ];
 
   const chartConfig = {
     completed: {
       label: "Completed",
-      color: "#000000",
+      color: completedFill,
     },
     inProgress: {
       label: "In Progress",
-      color: "#e5e7eb",
+      color: remainingFill,
     },
   } satisfies ChartConfig;
 
@@ -55,6 +58,7 @@ export function PieChartProgress({
                 nameKey="status"
                 innerRadius={55}
                 strokeWidth={10}
+                isAnimationActive={false}
               >
                 <Label
                   content={({ viewBox }) => {

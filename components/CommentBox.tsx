@@ -6,11 +6,10 @@ import { Button } from "@/components/ui/button";
 import React from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/lib/auth-client";
 import Image from "next/image";
-import { postComment } from "@/actions/actions";
+import { postComment } from "@/lib/client-actions";
 import { useTransition } from "react";
-import { Timestamp } from "firebase/firestore";
 import dynamic from "next/dynamic";
 
 const TiptapEditor = dynamic(() => Promise.resolve(EditorContent), {
@@ -83,15 +82,7 @@ const CommentBox: React.FC<CommentBoxProps> = ({
     if (!content.trim()) return;
 
     startTransition(async () => {
-      await postComment(
-        isPublic,
-        projId,
-        stageId,
-        taskId,
-        content,
-        new Timestamp(Date.now() / 1000, 0),
-        user!.primaryEmailAddress!.toString()
-      )
+      await postComment(isPublic, projId, stageId, taskId, content)
         .then(() => {
           editor.commands.setContent("");
           setIsFocused(false);
@@ -118,7 +109,7 @@ const CommentBox: React.FC<CommentBoxProps> = ({
   if (!isClient) {
     return (
       <div className="w-full max-w-full">
-        <div className="flex items-start w-full space-x-2 p-2 sm:p-3 bg-card rounded-lg shadow">
+        <div className="flex items-start w-full space-x-2 p-2 sm:p-3 bg-card rounded-lg">
           <div className="hidden sm:block flex-shrink-0">
             <CircleUser className="w-8 h-8 sm:w-10 sm:h-10 text-muted-foreground" />
           </div>
@@ -136,12 +127,13 @@ const CommentBox: React.FC<CommentBoxProps> = ({
   return (
     <div className={`relative w-full max-w-full`} ref={editorRef}>
       <div
-        className={`flex w-full items-start space-x-2 rounded-lg bg-card p-2 shadow-sm transition-all duration-200 sm:p-3 ${className}`}
+        className={`flex w-full items-start space-x-2 rounded-lg bg-card p-2 transition-all duration-200 sm:p-3 ${className}`}
       >
         <div className="hidden sm:block flex-shrink-0">
-          {user && user.imageUrl ? (
+          {user && user.image ? (
             <Image
-              src={user.imageUrl}
+              src={user.image}
+              unoptimized={Boolean(user.image.startsWith("/api/files/"))}
               alt="User profile image"
               width={40}
               height={40}
@@ -154,7 +146,7 @@ const CommentBox: React.FC<CommentBoxProps> = ({
         <div className="flex-1 min-w-0 relative z-50">
           <div
             className={`overflow-hidden rounded-lg border transition-all duration-200 ${
-              isFocused ? "border-ring/50 ring-2 ring-ring/30" : "border-border"
+              isFocused ? "border-ring" : "border-border"
             }`}
           >
             <TiptapEditor editor={editor} />

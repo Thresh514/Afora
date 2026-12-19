@@ -1,56 +1,30 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { getGroup, getMyGroupMembership, getGroupTeams } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
+import React from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useCollection, useDocument } from "react-firebase-hooks/firestore";
-import { collection, doc, query } from "firebase/firestore";
-import { db } from "@/firebase";
 import MemberList from "./MemberList";
-import { Organization, UserOrgData } from "@/types/types";
-import { useUser } from "@clerk/nextjs";
+import { Organization } from "@/types/types";
+import { useUser } from "@/lib/auth-client";
 import ProjTab from "./ProjTab";
 import OrgHeader from "./OrgHeader";
 
 const OrganizationPage = ({ id }: { id: string }) => {
   const { user } = useUser();
 
-  const [org, loading, error] = useDocument(doc(db, "organizations", id));
-  // 直接从组织的 projs 子集合读取项目数据
-  const [projectsData] = useCollection(query(collection(db, "organizations", id, "projs")));
-  const userEmail = user?.primaryEmailAddress?.emailAddress;
-  const [data] = useDocument(userEmail ? doc(db, "users", userEmail, "orgs", id) : null);
+  const [org, loading, error] = useWorkspaceQuery(`group:${id}`, () => getGroup(id));
+  // Load teams accessible within this group.
+  const [projectsData] = useWorkspaceQuery(`teams:${id}`, () => getGroupTeams(id));
+  const userEmail = user?.email;
+  const [data] = useWorkspaceQuery(userEmail ? `membership:${id}:${userEmail}` : null, () =>
+    getMyGroupMembership(id)
+  );
 
-  const [userOrgData, setUserOrgData] = useState<UserOrgData>();
-
-  // Handle userOrgData - moved before early returns
-  useEffect(() => {
-    if (data) {
-      const userOrg = data.data() as UserOrgData;
-      // console.log("OrganizationPage - User org data loaded:", userOrg);
-      setUserOrgData(userOrg);
-    } else if (!loading && userEmail && org) {
-      const orgData = org.data() as Organization;
-      const isAdmin = orgData?.admins?.includes(userEmail);
-      const isMember = orgData?.members?.includes(userEmail);
-
-      if (isAdmin || isMember) {
-        // console.log(
-        //     "OrganizationPage - Creating default user org data. IsAdmin:",
-        //     isAdmin,
-        // );
-        const defaultUserOrgData: UserOrgData = {
-          createdAt: new Date().toISOString(),
-          role: isAdmin ? "admin" : "member",
-          orgId: id,
-          userId: userEmail,
-        };
-        setUserOrgData(defaultUserOrgData);
-      }
-    }
-  }, [data, loading, userEmail, org, id]);
+  const userOrgData = data;
 
   // Get orgData before any early returns
-  const orgData = org?.data() as Organization;
+  const orgData = org as Organization;
 
   // Early returns after all hooks
   if (loading) {
@@ -77,12 +51,8 @@ const OrganizationPage = ({ id }: { id: string }) => {
 
         {/* Projects Section */}
         <div className="w-full">
-          {user && user.primaryEmailAddress && userOrgData && (
-            <ProjTab
-              userRole={userOrgData.role}
-              userId={user.primaryEmailAddress.toString()}
-              orgId={id}
-            />
+          {user && user.email && userOrgData && (
+            <ProjTab userRole={userOrgData.role} userId={user.email} orgId={id} />
           )}
         </div>
       </div>
@@ -96,27 +66,23 @@ const OrganizationPage = ({ id }: { id: string }) => {
 
       {/* Tabs Section */}
       <Tabs defaultValue="projects" className="mt-6 w-full">
-        <TabsList className="grid min-h-10 w-full grid-cols-2 rounded-lg border border-border/70 bg-muted/60 p-1 text-muted-foreground shadow-sm">
+        <TabsList className="grid min-h-10 w-full grid-cols-2 rounded-lg bg-muted p-1 text-muted-foreground">
           <TabsTrigger
             value="projects"
-            className="flex w-full items-center justify-center rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            className="flex w-full items-center justify-center rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground"
           >
             Teams
           </TabsTrigger>
           <TabsTrigger
             value="members"
-            className="flex w-full items-center justify-center rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            className="flex w-full items-center justify-center rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground"
           >
             Members
           </TabsTrigger>
         </TabsList>
         <TabsContent value="projects" className="mt-4">
-          {user && user.primaryEmailAddress && userOrgData && (
-            <ProjTab
-              userRole={userOrgData.role}
-              userId={user.primaryEmailAddress.toString()}
-              orgId={id}
-            />
+          {user && user.email && userOrgData && (
+            <ProjTab userRole={userOrgData.role} userId={user.email} orgId={id} />
           )}
         </TabsContent>
         <TabsContent value="members" className="mt-4">

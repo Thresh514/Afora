@@ -1,17 +1,17 @@
 "use client";
 
+import { getTeam } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/lib/auth-client";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { toggleAdminUserParticipation, checkAdminUserParticipation } from "@/actions/actions";
+import { checkAdminUserParticipation } from "@/lib/client-queries";
+import { toggleAdminUserParticipation } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { Users, UserCog } from "lucide-react";
-import { useDocument } from "react-firebase-hooks/firestore";
-import { doc } from "firebase/firestore";
-import { db } from "@/firebase";
 
 export default function AdminUserParticipation() {
   const params = useParams();
@@ -19,39 +19,25 @@ export default function AdminUserParticipation() {
   const projId = params.projId as string;
 
   const [isParticipating, setIsParticipating] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+
   const [isUpdating, setIsUpdating] = useState(false);
 
   // 获取项目数据来检查用户是否是admin
-  const [projectDoc, projectLoading] = useDocument(projId ? doc(db, "projects", projId) : null);
+  const [projectDoc, projectLoading] = useWorkspaceQuery(projId ? `team:${projId}` : null, () =>
+    getTeam(projId)
+  );
 
-  const project = projectDoc?.data();
-  const userEmail = user?.primaryEmailAddress?.emailAddress;
-  const isAdmin = userEmail && project?.admins?.includes(userEmail);
+  const project = projectDoc;
+  const userEmail = user?.email;
+  const isAdmin = userEmail && project?.groupRole === "admin";
 
+  const [participation, isLoading] = useWorkspaceQuery(
+    isAdmin ? `participation:${projId}` : null,
+    () => checkAdminUserParticipation(projId)
+  );
   useEffect(() => {
-    const checkStatus = async () => {
-      if (!projId || !isAdmin) {
-        setIsLoading(false);
-        return;
-      }
-
-      try {
-        const result = await checkAdminUserParticipation(projId);
-        if (result.success) {
-          setIsParticipating(result.participating);
-        }
-      } catch (error) {
-        console.error("Error checking participation status:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (!projectLoading) {
-      checkStatus();
-    }
-  }, [projId, isAdmin, projectLoading]);
+    if (participation?.success) setIsParticipating(participation.participating);
+  }, [participation]);
 
   const handleToggle = async (checked: boolean) => {
     setIsUpdating(true);
@@ -81,7 +67,7 @@ export default function AdminUserParticipation() {
     <Card className="w-full">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <UserCog className="h-5 w-5 text-blue-600" />
+          <UserCog className="h-5 w-5 text-brand" />
           Admin User Participation
         </CardTitle>
         <CardDescription>

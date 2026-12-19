@@ -16,6 +16,7 @@ service_key.json
 aiconfig.json
 .env
 .env.*
+firebase-dumps/
 
 # misc
 .DS_Store

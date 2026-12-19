@@ -1,5 +1,7 @@
 "use client";
 
+import { prepareGroupImageUpload, finishGroupImageUpload } from "@/actions/files";
+import { invalidateWorkspace } from "@/hooks/useWorkspaceQuery";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Search, Upload, Check } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -7,12 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useDropzone } from "react-dropzone";
 import { Image as ImageIcon } from "lucide-react";
-import { searchPexelsImages, setBgImage } from "@/actions/actions";
+import { searchPexelsImages } from "@/lib/client-queries";
+import { setBgImage } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { Skeleton } from "./ui/skeleton";
 import { Loader } from "lucide-react";
-import { storage } from "@/firebase";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import NextImage from "next/image";
 
 export default function ImageSearchDialog({ orgId }: { orgId: string }) {
@@ -236,11 +237,20 @@ export default function ImageSearchDialog({ orgId }: { orgId: string }) {
         return;
       }
       try {
-        const filename = `${Date.now()}-${uploadedFile.name}`;
-        const storageRef = ref(storage, `backgroundImages/${filename}`);
-        await uploadBytes(storageRef, uploadedFile);
-        const downloadURL = await getDownloadURL(storageRef);
-        await setBgImage(orgId, downloadURL);
+        const { key, url } = await prepareGroupImageUpload(
+          orgId,
+          uploadedFile.name,
+          uploadedFile.type,
+          uploadedFile.size
+        );
+        const response = await fetch(url, {
+          method: "PUT",
+          body: uploadedFile,
+          headers: { "Content-Type": uploadedFile.type, "If-None-Match": "*" },
+        });
+        if (!response.ok) throw new Error("Image upload failed");
+        await finishGroupImageUpload(orgId, key, uploadedFile.type, uploadedFile.size);
+        invalidateWorkspace();
         toast.success("Image uploaded and background image changed successfully!");
       } catch (error) {
         if (error instanceof Error) {
@@ -252,7 +262,8 @@ export default function ImageSearchDialog({ orgId }: { orgId: string }) {
       }
     } else if (imagePreview) {
       try {
-        await setBgImage(orgId, imagePreview);
+        const result = await setBgImage(orgId, imagePreview);
+        if (!result.success) throw new Error(result.message);
         toast.success("Background image changed successfully!");
       } catch (error) {
         console.error("Error setting background image:", error);
@@ -291,7 +302,7 @@ export default function ImageSearchDialog({ orgId }: { orgId: string }) {
   return (
     <>
       <button
-        className="bg-white bg-opacity-50 p-2 rounded-md flex items-center justify-center overflow-hidden transition-all duration-300 ease-in-out hover:w-36 w-10 group"
+        className="bg-card/85 text-card-foreground p-2 rounded-md flex items-center justify-center overflow-hidden transition-all duration-300 ease-in-out hover:w-36 w-10 group"
         onClick={() => setIsOpen(true)}
       >
         <div className="flex items-center w-full">
@@ -319,14 +330,14 @@ export default function ImageSearchDialog({ orgId }: { orgId: string }) {
               <div className="mb-4">
                 {imagePreview && (
                   <div className="relative w-full max-h-48 overflow-hidden rounded-md mb-4">
-                    <div className="w-full h-48 bg-gray-100 flex items-center justify-center">
+                    <div className="w-full h-48 bg-muted flex items-center justify-center">
                       {!loadedImages[imagePreview] && (
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="animate-pulse bg-gray-200 w-full h-full"></div>
+                          <div className="animate-pulse bg-muted-foreground/15 w-full h-full"></div>
                         </div>
                       )}
                       {isLoading ? (
-                        <Loader className="w-10 h-10 text-gray-500" />
+                        <Loader className="w-10 h-10 text-muted-foreground" />
                       ) : (
                         <NextImage
                           src={imagePreview}
@@ -411,7 +422,7 @@ export default function ImageSearchDialog({ orgId }: { orgId: string }) {
                   : searchRes.length === 0
                     ? [...Array(9)].map((_, i) => (
                         <div key={i} className="h-24 w-24 flex items-center justify-center">
-                          <div className="rounded-md h-full w-full bg-gray-100"></div>
+                          <div className="rounded-md h-full w-full bg-muted"></div>
                         </div>
                       ))
                     : // Limited to 9 search results with improved progressive loading
@@ -419,12 +430,12 @@ export default function ImageSearchDialog({ orgId }: { orgId: string }) {
                         return (
                           <div
                             key={i}
-                            className="bg-muted rounded-md overflow-hidden cursor-pointer hover:opacity-80 hover:shadow-md transition-all duration-200 transform hover:scale-105 h-24 w-24 flex items-center justify-center relative"
+                            className="bg-muted rounded-md overflow-hidden cursor-pointer hover:opacity-80 transition-all duration-200 transform hover:scale-105 h-24 w-24 flex items-center justify-center relative"
                             onClick={() => handleImageSelect(url)}
                           >
                             {/* Placeholder/skeleton while loading */}
                             {!loadedImages[url] && (
-                              <div className="absolute inset-0 animate-pulse bg-gray-200 rounded-md"></div>
+                              <div className="absolute inset-0 animate-pulse bg-muted-foreground/15 rounded-md"></div>
                             )}
                             {/* Higher quality thumbnails */}
                             <NextImage

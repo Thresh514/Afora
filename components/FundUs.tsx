@@ -5,7 +5,7 @@ import { Button } from "./ui/button";
 function FundUs() {
   return (
     <Link href="/fund">
-      <Button variant="ghost" className="text-white hover:text-white hover:bg-white/20">
+      <Button variant="ghost" className="text-foreground">
         Fund Us!
       </Button>
     </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { getGroup } from "@/lib/client-queries";
 import {
   Dialog,
   DialogContent,
@@ -10,15 +11,11 @@ import {
 } from "@/components/ui/dialog";
 import { FormEvent, useState, useTransition, useEffect } from "react";
 import { Button } from "./ui/button";
-import { createProject } from "@/actions/actions";
+import { createProject } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Plus, X, Users, Search, Check } from "lucide-react";
-import { access_roles } from "@/types/types";
-import { db } from "@/firebase";
-import { doc, getDoc } from "firebase/firestore";
-import { Organization } from "@/types/types";
 
 interface AddNewTeamDialogProps {
   orgId: string;
@@ -51,10 +48,9 @@ export default function AddNewTeamDialog({
   useEffect(() => {
     const fetchOrgMembers = async () => {
       try {
-        const orgDoc = await getDoc(doc(db, "organizations", orgId));
-        if (orgDoc.exists()) {
-          const orgData = orgDoc.data() as Organization;
-          setOrgMembers(orgData.members || []);
+        const orgData = await getGroup(orgId);
+        if (orgData) {
+          setOrgMembers([...new Set([...(orgData.members || []), ...(orgData.admins || [])])]);
           setOrgAdmins(orgData.admins || []);
         }
       } catch (error) {
@@ -88,7 +84,7 @@ export default function AddNewTeamDialog({
   const addSelectedMembers = () => {
     const newMembers = Array.from(selectedMembers).map((email) => ({
       email,
-      role: "member", // Default role
+      role: orgAdmins.includes(email) ? "admin" : "member",
     }));
 
     // Filter out already invited members
@@ -108,15 +104,6 @@ export default function AddNewTeamDialog({
 
   const removeMember = (email: string) => {
     setInvitedMembers(invitedMembers.filter((member) => member.email !== email));
-  };
-
-  // 更新成员角色
-  const updateMemberRole = (email: string, newRole: string) => {
-    setInvitedMembers(
-      invitedMembers.map((member) =>
-        member.email === email ? { ...member, role: newRole } : member
-      )
-    );
   };
 
   const handleCreateTeam = async (e: FormEvent) => {
@@ -170,8 +157,8 @@ export default function AddNewTeamDialog({
           <Button
             className={`w-full ${
               totalProjects === 0
-                ? "bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-lg text-white"
-                : "bg-black hover:bg-gray-800 text-white"
+                ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                : "bg-primary text-primary-foreground hover:bg-primary/90"
             }`}
             size={totalProjects === 0 ? "default" : "sm"}
           >
@@ -210,7 +197,7 @@ export default function AddNewTeamDialog({
 
               {/* 搜索栏 */}
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="text"
                   placeholder="Search member emails..."
@@ -227,24 +214,24 @@ export default function AddNewTeamDialog({
                     {filteredMembers.map((member) => (
                       <div
                         key={member}
-                        className="flex items-center justify-between p-3 hover:bg-gray-50"
+                        className="flex items-center justify-between p-3 hover:bg-muted"
                       >
                         <div className="flex items-center gap-3">
                           <div
                             className={`w-5 h-5 border-2 rounded cursor-pointer flex items-center justify-center ${
                               selectedMembers.has(member)
-                                ? "bg-blue-600 border-blue-600"
-                                : "border-gray-300"
+                                ? "bg-brand border-brand"
+                                : "border-border"
                             }`}
                             onClick={() => toggleMemberSelection(member)}
                           >
                             {selectedMembers.has(member) && (
-                              <Check className="h-3 w-3 text-white" />
+                              <Check className="h-3 w-3 text-brand-foreground" />
                             )}
                           </div>
                           <span className="text-sm font-medium">{member}</span>
                           {orgAdmins.includes(member) && (
-                            <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                            <span className="text-xs bg-brand/10 text-brand px-2 py-1 rounded">
                               Admin
                             </span>
                           )}
@@ -253,7 +240,7 @@ export default function AddNewTeamDialog({
                     ))}
                   </div>
                 ) : (
-                  <div className="p-4 text-center text-gray-500">
+                  <div className="p-4 text-center text-muted-foreground">
                     {searchQuery ? "No matching members found" : "No organization members"}
                   </div>
                 )}
@@ -284,22 +271,14 @@ export default function AddNewTeamDialog({
                   {invitedMembers.map((member, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between p-2 bg-gray-50 rounded-md"
+                      className="flex items-center justify-between p-2 bg-muted rounded-md"
                     >
                       <div className="flex-1">
                         <div className="text-sm font-medium">{member.email}</div>
                         <div className="flex items-center gap-2">
-                          <select
-                            value={member.role}
-                            onChange={(e) => updateMemberRole(member.email, e.target.value)}
-                            className="text-xs border border-gray-300 rounded px-2 py-1"
-                          >
-                            {access_roles.map((role) => (
-                              <option key={role} value={role}>
-                                {role}
-                              </option>
-                            ))}
-                          </select>
+                          <span className="text-xs text-muted-foreground">
+                            {member.role === "admin" ? "Group Admin" : "Group Member"}
+                          </span>
                         </div>
                       </div>
                       <Button

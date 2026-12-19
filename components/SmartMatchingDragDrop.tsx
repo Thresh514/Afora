@@ -44,7 +44,7 @@ function DraggableMemberItem({ id, email, isAdmin }: DraggableMemberItemProps) {
   if (isAdmin) {
     // 管理员不可拖拽，只显示
     return (
-      <div className="flex items-center gap-2 p-2 rounded-md transition-all duration-200 bg-red-100 border border-red-300 cursor-default shadow-sm">
+      <div className="flex items-center gap-2 p-2 rounded-md transition-all duration-200 bg-red-500/10 cursor-default">
         <span className="text-sm truncate">{email}</span>
       </div>
     );
@@ -56,10 +56,10 @@ function DraggableMemberItem({ id, email, isAdmin }: DraggableMemberItemProps) {
       style={style}
       {...attributes}
       {...listeners}
-      className={`flex items-center gap-2 p-2 rounded-md cursor-move transition-all duration-200 bg-green-100 border border-green-300 ${
+      className={`flex items-center gap-2 p-2 rounded-md cursor-move transition-all duration-200 bg-green-500/10 border border-green-500/25 ${
         isDragging
-          ? "opacity-50 scale-95 shadow-none"
-          : "shadow-sm hover:shadow-md hover:border-green-400"
+          ? "opacity-50 scale-95"
+          : "hover:border-green-500/60"
       }`}
     >
       <span className="text-sm truncate">{email}</span>
@@ -104,31 +104,31 @@ function ProjectContainer({
   return (
     <motion.div
       ref={setNodeRef}
-      className={`border-2 border-dashed rounded-lg p-4 min-h-[200px] transition-all duration-200 relative ${
+      className={`border border-dashed rounded-lg p-4 min-h-[200px] transition-all duration-200 relative ${
         showDragOver
-          ? "border-blue-400 bg-blue-50 shadow-md scale-[1.02]"
-          : "border-gray-300 bg-gray-50 hover:border-gray-400"
+          ? "border-brand bg-brand/10 scale-[1.02]"
+          : "border-border bg-card hover:border-brand/40"
       }`}
       whileHover={{ scale: 1.02 }}
     >
       {/* Project Header */}
       <div className="mb-3 pointer-events-none">
         <div className="flex items-center justify-between mb-1">
-          <h3 className="font-semibold text-gray-900">{projectTitle}</h3>
+          <h3 className="font-semibold text-foreground">{projectTitle}</h3>
           {/* 显示匹配分数 */}
           {aiMatchingScore !== null && aiMatchingScore !== undefined && (
-            <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-gradient-to-r from-purple-100 to-blue-100 border border-purple-300">
-              <span className="text-xs font-semibold text-purple-700">
+            <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-brand/10">
+              <span className="text-xs font-semibold text-brand">
                 {aiMatchingScore.toFixed(1)}
               </span>
-              <span className="text-xs text-purple-600">/100</span>
+              <span className="text-xs text-brand">/100</span>
             </div>
           )}
         </div>
-        <div className="text-sm text-gray-500">{totalCount} members</div>
+        <div className="text-sm text-muted-foreground">{totalCount} members</div>
         {/* 显示匹配原因 */}
         {matchingReasoning && (
-          <div className="mt-1 text-xs text-gray-600 italic">{matchingReasoning}</div>
+          <div className="mt-1 text-xs text-muted-foreground italic">{matchingReasoning}</div>
         )}
       </div>
 
@@ -165,7 +165,7 @@ function ProjectContainer({
 
         {/* Empty state */}
         {totalCount === 0 && (
-          <div className="text-center text-gray-400 py-8 pointer-events-none">
+          <div className="text-center text-muted-foreground py-8 pointer-events-none">
             <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
             <div className="text-sm">No members</div>
           </div>
@@ -426,7 +426,7 @@ export default function SmartMatchingDragDrop({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+      <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
         <ArrowRightLeft className="h-4 w-4" />
         Drag members between projects to adjust assignments
       </div>
@@ -466,7 +466,7 @@ export default function SmartMatchingDragDrop({
 
         <DragOverlay>
           {activeId ? (
-            <div className="flex items-center gap-2 p-2 rounded-md bg-green-100 border border-green-300 shadow-lg">
+            <div className="workspace-float flex items-center gap-2 p-2 rounded-md bg-card border border-green-500/25">
               <span className="text-sm">{getActiveMemberInfo()}</span>
             </div>
           ) : null}

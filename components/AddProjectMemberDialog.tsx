@@ -12,7 +12,7 @@ import { FormEvent, useState, useTransition } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { addProjectMember } from "@/actions/actions";
+import { addProjectMember } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { UserPlus } from "lucide-react";
 
@@ -30,7 +30,6 @@ export default function AddProjectMemberDialog({
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"admin" | "member">("member");
 
   const handleAddMember = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,7 +40,7 @@ export default function AddProjectMemberDialog({
 
     startTransition(async () => {
       try {
-        const { success, message } = await addProjectMember(projId, email.trim(), role);
+        const { success, message } = await addProjectMember(projId, email.trim());
 
         if (success) {
           setIsOpen(false);
@@ -86,19 +85,6 @@ export default function AddProjectMemberDialog({
               onChange={(e) => setEmail(e.target.value)}
               required
             />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="role">Role</Label>
-            <select
-              id="role"
-              value={role}
-              onChange={(e) => setRole(e.target.value as "admin" | "member")}
-              className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="member">Team Member</option>
-              <option value="admin">Admin</option>
-            </select>
           </div>
 
           <div className="flex justify-end gap-2 pt-4">

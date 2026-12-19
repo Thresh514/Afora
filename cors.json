@@ -1,8 +1,0 @@
-[
-  {
-    "origin": ["http://localhost:3000", "https://afora-c43eb.web.app"],
-    "method": ["GET", "PUT", "POST", "DELETE", "HEAD"],
-    "maxAgeSeconds": 3600,
-    "responseHeader": ["Content-Type"]
-  }
-]

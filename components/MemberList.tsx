@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import type { Project } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,33 +12,19 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import InviteUserToOrganization from "./InviteUserToOrganization";
-import { useEffect, useState, useCallback, useMemo } from "react";
-import { collection, QuerySnapshot, DocumentData } from "firebase/firestore";
-import { db } from "@/firebase";
-import { batchInQueryForHooks } from "@/lib/batchQuery";
+import { useState, useCallback, useMemo } from "react";
 import { Users, FolderOpen, ArrowRight, Crown, Search, X } from "lucide-react";
 import { toast } from "sonner";
-import { removeProjectMember, updateProjectTeamSize, addProjectMember } from "@/actions/actions";
+import { removeProjectMember, updateProjectTeamSize, addProjectMember } from "@/lib/client-actions";
 import Image from "next/image";
-import { useClerkAvatarMap, normalizeMemberEmail } from "@/hooks/useClerkAvatarMap";
+import { useProfileAvatarMap, normalizeMemberEmail } from "@/hooks/useProfileAvatarMap";
 
 interface MemberListProps {
   admins: string[];
   members: string[];
   userRole: string;
   orgId: string;
-  projectsData?: {
-    docs: Array<{
-      id: string;
-      data: () => {
-        projId?: string;
-        title?: string;
-        members?: string[];
-        admins?: string[];
-        teamSize?: number;
-      };
-    }>;
-  };
+  projectsData?: Project[];
   currentUserEmail?: string;
 }
 
@@ -57,8 +43,6 @@ const MemberList = ({
   projectsData,
   currentUserEmail,
 }: MemberListProps) => {
-  const [adminsPfp, setAdminsPfp] = useState<{ [email: string]: string }>({});
-  const [membersPfp, setMembersPfp] = useState<{ [email: string]: string }>({});
   const [selectedProject, setSelectedProject] = useState<string | null>("all");
   const [searchTerm, setSearchTerm] = useState<string>("");
 
@@ -66,64 +50,11 @@ const MemberList = ({
     () => [...admins, ...members].filter(Boolean) as string[],
     [admins, members]
   );
-  const { map: clerkAvatarByEmail } = useClerkAvatarMap(memberEmailsForAvatars);
+  const { map: profileAvatarByEmail } = useProfileAvatarMap(memberEmailsForAvatars);
 
-  const [results, setResults] = useState<QuerySnapshot<DocumentData> | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  // 获取用户数据的效果
-  useEffect(() => {
-    const fetchUserData = async () => {
-      const allUsers = [...admins, ...members].filter(Boolean);
-
-      if (allUsers.length === 0) {
-        setResults(null);
-        setLoading(false);
-        setError(null);
-        return;
-      }
-
-      setLoading(true);
-      setError(null);
-
-      try {
-        const result = await batchInQueryForHooks(collection(db, "users"), "__name__", allUsers);
-        setResults(result);
-      } catch (err) {
-        console.error("Error fetching user data:", err);
-        setError(err as Error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUserData();
-  }, [admins, members]); // 依赖于 admins 和 members 的变化
-
-  // Get projects data
-  const projects = useMemo(() => projectsData?.docs || [], [projectsData]);
-
-  useEffect(() => {
-    if (!loading && results) {
-      const adminsPfpData: { [email: string]: string } = {};
-      const membersPfpData: { [email: string]: string } = {};
-
-      if (results) {
-        results.docs.forEach((doc) => {
-          const data = doc.data();
-          if (admins.includes(doc.id)) {
-            adminsPfpData[doc.id] = data.userImage;
-          } else if (members.includes(doc.id)) {
-            membersPfpData[doc.id] = data.userImage;
-          }
-        });
-      }
-
-      setAdminsPfp(adminsPfpData);
-      setMembersPfp(membersPfpData);
-    }
-  }, [results, loading, error, admins, members]);
+  const adminsPfp = profileAvatarByEmail;
+  const membersPfp = profileAvatarByEmail;
+  const projects = useMemo(() => projectsData || [], [projectsData]);
 
   // use useMemo to calculate teams, avoid unnecessary recalculation
   const teams = useMemo(() => {
@@ -132,9 +63,9 @@ const MemberList = ({
     }
 
     return projects.map((proj): ProjectTeam => {
-      const projectData = proj.data();
+      const projectData = proj;
       return {
-        projectId: projectData.projId || proj.id,
+        projectId: projectData.projId,
         projectTitle: projectData.title || "Untitled Project",
         members: Array.isArray(projectData.members) ? projectData.members : [],
         admins: Array.isArray(projectData.admins) ? projectData.admins : [],
@@ -194,7 +125,7 @@ const MemberList = ({
         // Handle adding to destination project
         if (toProjectId) {
           // Use addProjectMember function which includes capacity check
-          const result = await addProjectMember(toProjectId, memberEmail, "member");
+          const result = await addProjectMember(toProjectId, memberEmail);
           if (!result.success) {
             toast.error(result.message || "Failed to add member to project");
             return;
@@ -234,22 +165,23 @@ const MemberList = ({
   const renderMemberCard = useCallback(
     (memberEmail: string, isAdmin: boolean, showActions: boolean = false, projectId?: string) => {
       const pfpData = isAdmin ? adminsPfp : membersPfp;
-      const clerkUrl = clerkAvatarByEmail[normalizeMemberEmail(memberEmail)] || "";
+      const profileUrl = profileAvatarByEmail[normalizeMemberEmail(memberEmail)] || "";
       const imageSrc =
-        clerkUrl ||
+        profileUrl ||
         pfpData[memberEmail] ||
         "https://static.vecteezy.com/system/resources/previews/024/983/914/non_2x/simple-user-default-icon-free-png.png";
 
       return (
-        <div className="group flex items-center justify-between rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-primary/35 hover:shadow-md">
+        <div className="group flex items-center justify-between rounded-xl border border-transparent bg-background p-4 transition-colors duration-200 hover:bg-muted">
           <div className="flex items-center gap-3">
             <div className="relative">
               <Image
                 src={imageSrc}
+                unoptimized={Boolean(imageSrc.startsWith("/api/files/"))}
                 alt="Avatar"
                 width={48}
                 height={48}
-                className="w-12 h-12 rounded-full border-2 border-border/70 object-cover"
+                className="w-12 h-12 rounded-full object-cover"
               />
               {isAdmin && (
                 <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center">
@@ -312,7 +244,7 @@ const MemberList = ({
         </div>
       );
     },
-    [adminsPfp, membersPfp, userRole, projectTeams, handleMemberMove, clerkAvatarByEmail]
+    [adminsPfp, membersPfp, userRole, projectTeams, handleMemberMove, profileAvatarByEmail]
   );
 
   const selectedProjectData = projectTeams.find(
@@ -326,34 +258,34 @@ const MemberList = ({
   );
 
   return (
-    <div className="flex h-auto overflow-hidden rounded-lg bg-gradient-to-br from-background to-muted/40">
+    <div className="flex h-auto overflow-hidden rounded-lg bg-background">
       {/* Left Sidebar */}
-      <div className="w-80 bg-card border-r border-border flex flex-col shadow-lg">
+      <div className="w-80 bg-card border-r border-border flex flex-col">
         {/* Header */}
-        <div className="p-6 border-b border-border bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+        <div className="p-6 border-b border-border bg-muted text-foreground">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-white bg-opacity-20 rounded-lg">
+            <div className="p-2 bg-card border border-border rounded-lg">
               <Users className="h-6 w-6" />
             </div>
-            <h2 className="text-xl font-bold">Team Management</h2>
+            <h2 className="font-app-display text-xl">Team Management</h2>
           </div>
 
           {/* Stats Cards */}
           <div className="grid grid-cols-2 gap-3">
             {userRole === "admin" ? (
               <>
-                <div className="bg-white bg-opacity-20 backdrop-blur-sm p-3 rounded-lg">
+                <div className="bg-card border border-border p-3 rounded-lg">
                   <div className="text-2xl font-bold">{totalMembers}</div>
                   <div className="text-xs opacity-90">Total Members</div>
                 </div>
-                <div className="bg-white bg-opacity-20 backdrop-blur-sm p-3 rounded-lg">
+                <div className="bg-card border border-border p-3 rounded-lg">
                   <div className="text-2xl font-bold">{assignedMembers}</div>
                   <div className="text-xs opacity-90">Assigned</div>
                 </div>
               </>
             ) : (
               <>
-                <div className="bg-white bg-opacity-20 backdrop-blur-sm p-3 rounded-lg">
+                <div className="bg-card border border-border p-3 rounded-lg">
                   <div className="text-2xl font-bold">
                     {projectTeams.reduce(
                       (total: number, team: ProjectTeam) => total + team.teamSize,
@@ -362,7 +294,7 @@ const MemberList = ({
                   </div>
                   <div className="text-xs opacity-90">Total Spots</div>
                 </div>
-                <div className="bg-white bg-opacity-20 backdrop-blur-sm p-3 rounded-lg">
+                <div className="bg-card border border-border p-3 rounded-lg">
                   <div className="text-2xl font-bold">{assignedMembers}</div>
                   <div className="text-xs opacity-90">Assigned</div>
                 </div>
@@ -376,7 +308,7 @@ const MemberList = ({
           <div className="space-y-4">
             {/* Overview Card */}
             <div className="text-sm font-medium text-muted-foreground">Group Overview</div>
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0">
               <CardContent className="p-4">
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
@@ -411,7 +343,7 @@ const MemberList = ({
                 <div
                   className={`p-4 rounded-xl cursor-pointer transition-all duration-200 ${
                     selectedProject === "all"
-                      ? "border-2 border-primary/35 bg-primary/12 shadow-md ring-1 ring-primary/25"
+                      ? "border border-transparent bg-accent"
                       : "border border-border bg-card/60 hover:bg-accent/70"
                   }`}
                   onClick={() => setSelectedProject("all")}
@@ -419,20 +351,28 @@ const MemberList = ({
                   <div className="flex items-center gap-3">
                     <Users
                       className={`h-5 w-5 ${
-                        selectedProject === "all" ? "text-green-600" : "text-green-400"
+                        selectedProject === "all"
+                          ? "text-green-700 dark:text-green-400"
+                          : "text-green-600 dark:text-green-500"
                       }`}
                     />
                     <div className="flex-1">
                       <div
                         className={`font-medium ${
-                          selectedProject === "all" ? "text-green-900" : "text-green-700"
+                          selectedProject === "all"
+                            ? "text-green-800 dark:text-green-300"
+                            : "text-green-700 dark:text-green-400"
                         }`}
                       >
                         All Team Members
                       </div>
-                      <div className="text-sm text-green-600">{totalMembers} members</div>
+                      <div className="text-sm text-green-700 dark:text-green-400">
+                        {totalMembers} members
+                      </div>
                     </div>
-                    {selectedProject === "all" && <ArrowRight className="h-4 w-4 text-green-600" />}
+                    {selectedProject === "all" && (
+                      <ArrowRight className="h-4 w-4 text-green-700 dark:text-green-400" />
+                    )}
                   </div>
                 </div>
               )}
@@ -454,8 +394,8 @@ const MemberList = ({
                     key={team.projectId}
                     className={`p-4 rounded-xl cursor-pointer transition-all duration-200 ${
                       selectedProject === team.projectId
-                        ? "border-2 border-primary/35 bg-primary/12 shadow-md ring-1 ring-primary/25"
-                        : "bg-muted/50 border border-border hover:bg-muted hover:shadow-sm"
+                        ? "border border-transparent bg-accent"
+                        : "border border-transparent bg-muted/50 hover:bg-muted"
                     }`}
                     onClick={() => setSelectedProject(team.projectId)}
                   >
@@ -463,14 +403,14 @@ const MemberList = ({
                       <FolderOpen
                         className={`h-5 w-5 ${
                           selectedProject === team.projectId
-                            ? "text-blue-600"
+                            ? "text-brand"
                             : "text-muted-foreground"
                         }`}
                       />
                       <div className="flex-1 min-w-0">
                         <div
                           className={`font-medium truncate ${
-                            selectedProject === team.projectId ? "text-blue-900" : "text-foreground"
+                            selectedProject === team.projectId ? "text-brand" : "text-foreground"
                           }`}
                         >
                           {team.projectTitle}
@@ -484,7 +424,7 @@ const MemberList = ({
                           <Badge variant="secondary">Active</Badge>
                         </div>
                         {selectedProject === team.projectId && (
-                          <ArrowRight className="h-4 w-4 text-blue-600" />
+                          <ArrowRight className="h-4 w-4 text-brand" />
                         )}
                       </div>
                     </div>
@@ -615,7 +555,7 @@ const MemberList = ({
               {/* Members Section */}
               <div>
                 <h4 className="text-sm font-medium text-foreground mb-4 flex items-center gap-2">
-                  <Users className="h-4 w-4 text-blue-500" />
+                  <Users className="h-4 w-4 text-brand" />
                   Members ({filteredMembers.length}
                   {searchTerm ? ` of ${members.length}` : ""})
                   {userRole === "admin" && <InviteUserToOrganization defaultAccessRole="member" />}

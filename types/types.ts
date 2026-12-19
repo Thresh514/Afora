@@ -1,5 +1,3 @@
-import { DocumentData, Timestamp } from "firebase/firestore";
-
 /**
  * - member: regular members of the organization
  * - admin: administrators who have higher access
@@ -20,12 +18,20 @@ export type User = {
 };
 
 export type Project = {
+  id?: string;
+  teamId?: string;
+  groupId?: string;
   projId: string;
   orgId: string;
   title: string;
   members: string[];
   admins: string[];
   adminsAsUsers: string[];
+  groupRole?: "admin" | "member";
+  groupAdmins?: string[];
+  analysisMembers?: string[];
+  hasTeamAnalysis?: boolean;
+  taskCounts?: { total: number; completed: number };
   teamCharterResponse: string[];
   projectType?: string; // 项目类型：Frontend, Backend, Mobile等
   teamSize?: number; // 团队大小配置
@@ -45,23 +51,29 @@ export type ProjectStats = {
 };
 
 export type Organization = {
+  id?: string;
   title: string;
   description: string;
   admins: string[];
   members: string[];
   backgroundImage: string;
+  role?: "admin" | "member";
 };
 
-// this structure describes the subcollection 'org' document under each user
-// orgId and userId are not repetitive and are needed for quick query when deleting organizations
-export interface UserOrgData extends DocumentData {
+// Group membership DTO with legacy route aliases
+export interface UserOrgData {
   createdAt: string;
   role: string;
   orgId: string;
   userId: string;
+  groupId?: string;
+  membershipId?: string;
+  email?: string;
+  orgTitle?: string;
+  projOnboardingSurveyResponse?: string[];
 }
 
-// App onboarding: extended user fields stored in Firestore users/{email}
+// App onboarding input
 export type NotificationPreference = "email" | "phone" | "both";
 
 export type OnboardingPayload = {
@@ -449,6 +461,13 @@ export type Stage = {
 
 export type Task = {
   id: string;
+  stageId?: string;
+  assigneeId?: string | null;
+  assigneeEmail?: string;
+  softDeadline?: string | null;
+  hardDeadline?: string | null;
+  position?: number;
+  progress?: number;
   title: string;
   description: string;
   soft_deadline: string;
@@ -460,9 +479,12 @@ export type Task = {
   completion_percentage?: number; // Task completion percentage (0-100)
   // Task pool related fields
   points: number; // Points earned for completing the task (default: 10)
-  status: "available" | "assigned" | "completed" | "overdue"; // Task status
+  status: "available" | "assigned" | "in_progress" | "completed" | "overdue"; // Task status
   assignedAt?: string; // When the task was assigned
   completedAt?: string; // When the task was completed
+  assigned_at?: string;
+  completed_at?: string;
+  can_be_reassigned?: boolean;
   canBeReassigned?: boolean; // Whether the task can be reassigned after soft deadline
   auto_dropped_at?: string; // When the task was automatically dropped by Cloud Function
 };
@@ -492,8 +514,9 @@ export type GeneratedTasks = {
 export type Comment = {
   message: string;
   msgId: string;
-  time: Timestamp;
+  time: string;
   uid: string;
+  authorImage?: string;
 };
 
 export type TeamCompatibilityAnalysis = {

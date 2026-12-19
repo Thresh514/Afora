@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { useState, useTransition } from "react";
-import { createNewOrganization } from "@/actions/actions";
+import { createNewOrganization } from "@/lib/client-actions";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -49,7 +49,7 @@ function NewOrgButton({
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       {/* <Button
         disabled={isPending}
-        className="bg-[#6F61EF] flex flex-1 hover:bg-[#5646e4]"
+        className="flex flex-1"
       >
         {isPending ? "Loading..." : "Create Org"}
       </Button> */}

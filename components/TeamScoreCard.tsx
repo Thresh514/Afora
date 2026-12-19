@@ -1,30 +1,15 @@
 "use client";
-import React, { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, TrendingUp, AlertCircle, CheckCircle, BarChart3, Users } from "lucide-react";
-import { analyzeTeamCompatibility } from "@/ai_scripts/analyzeTeamCompatibility";
-import {
-  appQuestions,
-  projQuestions,
-  TeamCompatibilityAnalysis,
-  TeamScoreCardProps,
-} from "@/types/types";
-import {
-  getProjectMembersResponses,
-  saveTeamAnalysis,
-  getProjectTeamCharter,
-} from "@/actions/actions";
+import { analyzeAndSaveTeam } from "@/actions/ai";
+import { invalidateWorkspace } from "@/hooks/useWorkspaceQuery";
+import { TeamCompatibilityAnalysis, TeamScoreCardProps } from "@/types/types";
 import { toast } from "sonner";
 import LoadingOverlay from "./LoadingOverlay";
-
-interface MemberData {
-  email: string;
-  onboardingResponses: string[];
-  projResponses: string[];
-}
 
 const TeamScoreCard = ({
   members,
@@ -43,154 +28,33 @@ const TeamScoreCard = ({
   }, [initialAnalysis, lastAnalysisTime]);
 
   const handleAnalyzeTeam = async () => {
-    startTransition(() => {
-      (async () => {
-        try {
-          if (!projectFilter) {
-            toast.error("Team ID is required for analysis");
-            return;
-          }
-          const membersData = await getProjectMembersResponses(projectFilter);
-
-          if (!membersData.success || !membersData.data || membersData.data.length === 0) {
-            toast.error(
-              "No team member survey responses found. All team members must complete both app onboarding and project onboarding surveys before analysis can proceed."
-            );
-            return;
-          }
-
-          // 验证所有成员是否都完成了调查
-          const requiredAppQuestions = 3; // appQuestions 有 3 个问题
-          const requiredProjQuestions = 5; // projQuestions 有 5 个问题
-
-          const incompleteMembers: string[] = [];
-          const membersWithMissingData: Array<{
-            email: string;
-            missingApp: boolean;
-            missingProj: boolean;
-          }> = [];
-
-          // 检查每个成员的响应是否完整
-          for (const member of membersData.data) {
-            const appResponses = member.onboardingResponses || [];
-            const projResponses = member.projResponses || [];
-
-            const hasCompleteApp =
-              appResponses.length >= requiredAppQuestions &&
-              appResponses.every((resp: string) => resp && resp.trim() !== "");
-            const hasCompleteProj =
-              projResponses.length >= requiredProjQuestions &&
-              projResponses.every((resp: string) => resp && resp.trim() !== "");
-
-            if (!hasCompleteApp || !hasCompleteProj) {
-              incompleteMembers.push(member.email);
-              membersWithMissingData.push({
-                email: member.email,
-                missingApp: !hasCompleteApp,
-                missingProj: !hasCompleteProj,
-              });
-            }
-          }
-
-          // 如果有成员没有完成调查，阻止分析
-          if (incompleteMembers.length > 0) {
-            const missingDetails = membersWithMissingData
-              .map((m) => {
-                const missing = [];
-                if (m.missingApp) missing.push("app onboarding survey");
-                if (m.missingProj) missing.push("project onboarding survey");
-                return `${m.email} (missing: ${missing.join(", ")})`;
-              })
-              .join("\n");
-
-            toast.error(
-              `Cannot proceed with analysis. The following team members have not completed their surveys:\n${missingDetails}`,
-              { duration: 8000 }
-            );
-            return;
-          }
-
-          // 检查是否所有团队成员都有响应数据
-          if (membersData.data.length < members.length) {
-            const membersWithData = new Set(membersData.data.map((m: MemberData) => m.email));
-            const missingMembers = members.filter((email) => !membersWithData.has(email));
-            toast.error(
-              `Cannot proceed with analysis. The following team members have no survey data:\n${missingMembers.join(", ")}`,
-              { duration: 8000 }
-            );
-            return;
-          }
-
-          // 添加调试信息
-          // console.log("Project members data:", membersData.data);
-          // console.log("Expected members count:", members.length);
-
-          // 调试每个成员的数据
-          // membersData.data.forEach((member, index) => {
-          // console.log(`Member ${index + 1}: ${member.email}`);
-          // console.log(`  Onboarding responses:`, member.onboardingResponses);
-          // console.log(`  Project responses:`, member.projResponses);
-          // console.log(`  Project responses length:`, member.projResponses?.length || 0);
-          // });
-
-          const memberResponses = membersData.data.map((member: MemberData) => {
-            // onboardingResponses
-            const answers = member.onboardingResponses;
-            // projResponses
-            const projAnswers = member.projResponses;
-
-            return `User: ${member.email}
-                                    Onboarding Question 1 Answer: ${answers[0] || "No answer"}
-                                    Onboarding Question 2 Answer: ${answers[1] || "No answer"}
-                                    Onboarding Question 3 Answer: ${answers[2] || "No answer"}
-                                    
-                                    Project Onboarding Question 1 (Technical Skills): ${projAnswers[0] || "No answer"}
-                                    Project Onboarding Question 2 (Communication): ${projAnswers[1] || "No answer"}
-                                    Project Onboarding Question 3 (Project Structure): ${projAnswers[2] || "No answer"}
-                                    Project Onboarding Question 4 (Team Preferences): ${projAnswers[3] || "No answer"}
-                                    Project Onboarding Question 5 (Time Availability): ${projAnswers[4] || "No answer"}`;
-          });
-
-          // console.log("Member responses count:", memberResponses.length);
-
-          // 获取 team charter 数据
-          const teamCharterData = await getProjectTeamCharter(projectFilter);
-          const teamCharterResponse = teamCharterData.success ? teamCharterData.data : [];
-
-          // console.log("Team charter data:", teamCharterResponse);
-
-          const result = await analyzeTeamCompatibility(
-            appQuestions,
-            memberResponses,
-            teamCharterResponse,
-            projQuestions
-          );
-          const parsedResult: TeamCompatibilityAnalysis = JSON.parse(result);
-          setAnalysis(parsedResult);
-
-          // 保存分析结果
-          if (projectFilter) {
-            await saveTeamAnalysis(projectFilter, parsedResult);
-            setAnalysisTime(new Date());
-            toast.success("Team analysis completed and saved!");
-          } else {
-            toast.success("Team analysis completed!");
-          }
-        } catch (error) {
-          console.error("Analysis failed:", error);
-          toast.error("Analysis failed. Please try again.");
-          setAnalysis(null);
-        }
-      })();
+    if (!projectFilter) {
+      toast.error("Team ID is required for analysis");
+      return;
+    }
+    startTransition(async () => {
+      try {
+        const result = await analyzeAndSaveTeam(projectFilter);
+        if (!result.success || !result.data) throw new Error(result.message || "Analysis failed");
+        setAnalysis(result.data);
+        setAnalysisTime(result.timestamp ? new Date(result.timestamp) : new Date());
+        invalidateWorkspace();
+        toast.success("Team analysis completed and saved!");
+      } catch (error) {
+        console.error("Analysis failed:", error);
+        toast.error(error instanceof Error ? error.message : "Analysis failed. Please try again.", {
+          duration: 8000,
+        });
+      }
     });
   };
 
   const getScoreColor = (score: number) => {
-    if (score >= 90) return "text-green-600";
-    if (score >= 80) return "text-blue-600";
-    if (score >= 70) return "text-yellow-600";
-    if (score >= 60) return "text-orange-600";
-    return "text-red-600";
+    if (score >= 90) return "text-green-700 dark:text-green-400";
+    if (score >= 80) return "text-brand";
+    if (score >= 70) return "text-yellow-700 dark:text-yellow-400";
+    if (score >= 60) return "text-orange-700 dark:text-orange-400";
+    return "text-red-700 dark:text-red-400";
   };
 
   const getScoreDescription = (score: number) => {
@@ -250,7 +114,7 @@ const TeamScoreCard = ({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-purple-600" />
+              <BarChart3 className="h-5 w-5 text-brand" />
               {projectFilter ? "Team Compatibility Analysis" : "Team Compatibility Analysis"}
             </CardTitle>
             <CardDescription>
@@ -306,7 +170,7 @@ const TeamScoreCard = ({
 
                 {/* Score Breakdown Visualization */}
                 {analysis.score_breakdown && (
-                  <div className="mx-auto max-w-5xl rounded-xl border border-border bg-gradient-to-br from-muted/70 to-card p-6">
+                  <div className="mx-auto max-w-5xl rounded-xl border border-border bg-muted/50 p-6">
                     <div className="text-center mb-6">
                       {/* Calculate overall score from score_breakdown */}
                       {(() => {
@@ -352,19 +216,19 @@ const TeamScoreCard = ({
                     {/* Score Breakdown Grid */}
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                       <div className="text-center">
-                        <div className="text-2xl font-bold text-blue-600">
+                        <div className="text-2xl font-semibold text-brand">
                           {curveScore(toSafeNumber(analysis.score_breakdown.technical_alignment))}
                         </div>
                         <div className="text-xs text-muted-foreground mt-1">Technical</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-2xl font-bold text-purple-600">
+                        <div className="text-2xl font-semibold text-foreground">
                           {curveScore(toSafeNumber(analysis.score_breakdown.interest_alignment))}
                         </div>
                         <div className="text-xs text-muted-foreground mt-1">Interest</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-2xl font-bold text-green-600">
+                        <div className="text-2xl font-semibold text-green-700 dark:text-green-400">
                           {curveScore(
                             toSafeNumber(analysis.score_breakdown.communication_alignment)
                           )}
@@ -372,7 +236,7 @@ const TeamScoreCard = ({
                         <div className="text-xs text-muted-foreground mt-1">Communication</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-2xl font-bold text-orange-600">
+                        <div className="text-2xl font-semibold text-orange-700 dark:text-orange-400">
                           {curveScore(
                             toSafeNumber(analysis.score_breakdown.work_style_compatibility)
                           )}
@@ -380,7 +244,7 @@ const TeamScoreCard = ({
                         <div className="text-xs text-muted-foreground mt-1">Work Style</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-2xl font-bold text-indigo-600">
+                        <div className="text-2xl font-semibold text-foreground">
                           {curveScore(
                             toSafeNumber(analysis.score_breakdown.schedule_compatibility)
                           )}
@@ -403,7 +267,7 @@ const TeamScoreCard = ({
                 {/* Team Analysis Summary */}
                 {analysis.team_analysis && (
                   <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-3">
-                    <div className="rounded-lg border border-green-500/25 bg-gradient-to-br from-green-500/10 to-card p-4">
+                    <div className="rounded-lg border border-green-500/25 bg-green-500/10 p-4">
                       <div className="mb-3 flex items-center gap-2">
                         <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
                         <h4 className="font-semibold text-green-800 dark:text-green-300">
@@ -428,7 +292,7 @@ const TeamScoreCard = ({
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-orange-500/25 bg-gradient-to-br from-orange-500/10 to-card p-4">
+                    <div className="rounded-lg border border-orange-500/25 bg-orange-500/10 p-4">
                       <div className="mb-3 flex items-center gap-2">
                         <AlertCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                         <h4 className="font-semibold text-orange-800 dark:text-orange-300">Gaps</h4>
@@ -449,14 +313,12 @@ const TeamScoreCard = ({
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-blue-500/25 bg-gradient-to-br from-blue-500/10 to-card p-4">
+                    <div className="rounded-lg border border-brand/25 bg-brand/10 p-4">
                       <div className="mb-3 flex items-center gap-2">
-                        <TrendingUp className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                        <h4 className="font-semibold text-blue-800 dark:text-blue-300">
-                          Collaboration
-                        </h4>
+                        <TrendingUp className="h-4 w-4 text-brand" />
+                        <h4 className="font-semibold text-brand">Collaboration</h4>
                       </div>
-                      <div className="rounded-md border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-sm leading-relaxed text-blue-900 dark:text-blue-100">
+                      <div className="rounded-md border border-brand/20 bg-brand/10 px-3 py-2 text-sm leading-relaxed text-foreground">
                         {analysis.team_analysis.collaboration_potential ||
                           "Collaboration potential not assessed"}
                       </div>
@@ -466,17 +328,13 @@ const TeamScoreCard = ({
 
                 {/* Recommendations */}
                 {analysis.team_analysis && (
-                  <div className="mx-auto max-w-5xl rounded-lg border border-purple-500/25 bg-gradient-to-br from-purple-500/10 to-card p-4">
-                    <h4 className="mb-3 font-semibold text-purple-800 dark:text-purple-300">
-                      Key Recommendations
-                    </h4>
+                  <div className="mx-auto max-w-5xl rounded-lg border border-border bg-card p-4">
+                    <h4 className="mb-3 font-semibold text-brand">Key Recommendations</h4>
                     <div className="space-y-2">
                       {analysis.team_analysis.recommendations?.slice(0, 3).map((rec, index) => (
                         <div key={index} className="flex items-start gap-2">
-                          <span className="mt-1 text-purple-600 dark:text-purple-400">•</span>
-                          <span className="text-sm text-purple-900 dark:text-purple-100">
-                            {rec}
-                          </span>
+                          <span className="mt-1 text-brand">•</span>
+                          <span className="text-sm text-foreground">{rec}</span>
                         </div>
                       )) || (
                         <div className="text-sm italic text-muted-foreground">
@@ -498,7 +356,7 @@ const TeamScoreCard = ({
                       {analysis.member_analyses.map((member) => (
                         <div
                           key={member.member_email}
-                          className="rounded-lg border bg-card p-4 transition-shadow hover:shadow-md"
+                          className="rounded-lg bg-muted/50 p-4"
                         >
                           <div className="mb-3 flex items-center justify-between">
                             <div>
@@ -555,7 +413,7 @@ const TeamScoreCard = ({
                                   <Badge
                                     key={i}
                                     variant="outline"
-                                    className="text-xs border-blue-500/35 text-blue-800 dark:text-blue-200"
+                                    className="border-brand/35 text-xs text-brand"
                                   >
                                     {skill}
                                   </Badge>

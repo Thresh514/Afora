@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useState, useTransition } from "react";
-import { deleteProject } from "@/actions/actions";
+import { deleteProject } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
@@ -22,6 +22,7 @@ interface ProjectCardProps {
   projectName: string;
   backgroundImage: string;
   tasks: Task[];
+  taskCounts?: { total: number; completed: number };
   projId: string;
   orgId: string;
   members?: string[];
@@ -33,6 +34,7 @@ const ProjectCard = ({
   orgId,
   projectName = "Sample Team",
   tasks = [],
+  taskCounts,
   members = [],
   admins = [],
 }: ProjectCardProps) => {
@@ -42,8 +44,8 @@ const ProjectCard = ({
 
   // Calculate actual values based on real data
   const memberCount = members.length + admins.length;
-  const taskCount = tasks.length;
-  const completedTasks = tasks.filter((task) => task.isCompleted).length;
+  const taskCount = taskCounts?.total ?? tasks.length;
+  const completedTasks = taskCounts?.completed ?? tasks.filter((task) => task.isCompleted).length;
   const progress = taskCount > 0 ? Math.round((completedTasks / taskCount) * 100) : 0;
 
   const handleDeleteProject = () => {
@@ -65,55 +67,16 @@ const ProjectCard = ({
     });
   };
 
-  // Color schemes based on project name - softer colors
-  const getProjectTheme = (name: string) => {
-    const themes = [
-      {
-        bg: "from-slate-400 to-slate-500",
-        accent: "text-slate-600",
-        badge: "bg-slate-100 text-slate-700",
-      },
-      {
-        bg: "from-gray-400 to-gray-500",
-        accent: "text-muted-foreground",
-        badge: "bg-muted text-foreground",
-      },
-      {
-        bg: "from-blue-300 to-blue-400",
-        accent: "text-blue-600",
-        badge: "bg-blue-100 text-blue-700",
-      },
-      {
-        bg: "from-indigo-300 to-indigo-400",
-        accent: "text-indigo-600",
-        badge: "bg-indigo-100 text-indigo-700",
-      },
-      {
-        bg: "from-violet-300 to-violet-400",
-        accent: "text-violet-600",
-        badge: "bg-violet-100 text-violet-700",
-      },
-    ];
-    return themes[name.length % themes.length];
-  };
-
-  const theme = getProjectTheme(projectName);
-
   return (
     <a href={`/org/${orgId}/proj/${projId}`} className="block group">
       <Card className="h-full w-full overflow-hidden border border-border/70 bg-card">
-        {/* Header with gradient background */}
+        {/* Header */}
         <CardHeader className="p-0 relative">
-          <div className={`h-32 bg-gradient-to-r ${theme.bg} relative overflow-hidden`}>
-            {/* Decorative elements */}
-            <div className="absolute inset-0 bg-black/10"></div>
-            <div className="absolute top-2 right-2 w-20 h-20 bg-white/10 rounded-full blur-xl"></div>
-            <div className="absolute bottom-2 left-2 w-16 h-16 bg-white/5 rounded-full blur-lg"></div>
-
+          <div className="h-32 border-b border-border bg-muted relative overflow-hidden">
             {/* Content */}
             <div className="relative p-4 h-full flex flex-col justify-between">
               <div className="flex justify-between items-start">
-                <div className="flex items-center gap-1 text-white/80 text-sm">
+                <div className="flex items-center gap-1 text-muted-foreground text-sm">
                   <Users className="h-3 w-3" />
                   <span>{memberCount}</span>
                 </div>
@@ -124,7 +87,7 @@ const ProjectCard = ({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 w-6 p-0 text-white/70 hover:text-white hover:bg-white/20"
+                      className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground hover:bg-accent"
                       onClick={(e) => e.preventDefault()}
                     >
                       <MoreVertical className="h-4 w-4" />
@@ -134,10 +97,10 @@ const ProjectCard = ({
                     <DropdownMenu.Content
                       align="start"
                       side="left"
-                      className="z-50 min-w-[8rem] overflow-hidden rounded-md border border-border/80 bg-popover p-1 text-popover-foreground shadow-md animate-in slide-in-from-right-2"
+                      className="workspace-float z-50 min-w-[8rem] overflow-hidden rounded-md border border-border/80 bg-popover p-1 text-popover-foreground animate-in slide-in-from-right-2"
                     >
                       <DropdownMenu.Item
-                        className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm text-red-600 outline-none transition-colors hover:bg-destructive/10 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                        className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm text-destructive outline-none transition-colors hover:bg-destructive/10 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                         onClick={(e) => {
                           e.preventDefault();
                           setIsDeleteDialogOpen(true);
@@ -150,7 +113,7 @@ const ProjectCard = ({
                   </DropdownMenu.Portal>
                 </DropdownMenu.Root>
               </div>
-              <h2 className="text-xl font-bold text-white mb-1 group-hover:text-white/90 transition-colors">
+              <h2 className="font-app-display text-xl text-foreground mb-1 group-hover:text-brand transition-colors">
                 {projectName}
               </h2>
             </div>
@@ -167,7 +130,7 @@ const ProjectCard = ({
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
               <div
-                className={`h-full bg-gradient-to-r ${theme.bg} transition-all duration-500 ease-out`}
+                className="h-full bg-brand transition-all duration-500 ease-out"
                 style={{ width: `${progress}%` }}
               ></div>
             </div>

@@ -1,9 +1,6 @@
-import { db } from "@/firebase";
 import { UserOrgData } from "@/types/types";
-import { doc } from "firebase/firestore";
 import Link from "next/link";
-import React, { useState, useTransition } from "react";
-import { useDocumentData } from "react-firebase-hooks/firestore";
+import { useState, useTransition } from "react";
 import { Copy, Eye, EyeOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -19,11 +16,11 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { deleteOrg } from "@/actions/actions";
+import { deleteOrg } from "@/lib/client-actions";
 import { useRouter } from "next/navigation";
 
 interface HomePageCardProps {
-  org: UserOrgData;
+  org: UserOrgData & { title: string; description: string };
 }
 
 function HomePageCard({ org }: HomePageCardProps) {
@@ -32,27 +29,10 @@ function HomePageCard({ org }: HomePageCardProps) {
   const [orgNameInput, setOrgNameInput] = useState("");
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const [data, loading] = useDocumentData(org?.orgId ? doc(db, "organizations", org.orgId) : null, {
-    snapshotListenOptions: { includeMetadataChanges: true },
-  });
-
-  if (!org?.orgId || (!loading && !data)) {
-    return null;
-  }
-
-  if (loading) {
-    return (
-      <div className="flex flex-col h-96 shadow-lg rounded-2xl overflow-hidden bg-white dark:bg-gray-800 w-96 animate-pulse">
-        <div className="h-32 bg-gray-200 dark:bg-gray-700" />
-        <div className="flex-1 flex items-center justify-center p-6">
-          <p className="text-muted-foreground">Loading group data...</p>
-        </div>
-      </div>
-    );
-  }
+  if (!org?.orgId) return null;
 
   const basePath = `/org/${org.orgId}`;
-  const orgName = data?.title || "";
+  const orgName = org.title || "";
   const canDelete = orgNameInput.trim() === orgName.trim();
 
   const handleDelete = async () => {
@@ -74,49 +54,49 @@ function HomePageCard({ org }: HomePageCardProps) {
 
   return (
     <div className="w-96">
-      <div className="relative flex flex-col rounded-2xl overflow-hidden bg-white dark:bg-gray-800 shadow-md group">
+      <div className="relative flex flex-col rounded-2xl overflow-hidden border border-border bg-card group">
         <Link href={basePath} className="block flex-1">
           <div className="flex flex-col h-96">
             {/* Header Section */}
             <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500" />
-              <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <div className="absolute inset-0 border-b border-border bg-muted" />
+              <div className="absolute inset-0 bg-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               <div className="relative py-8 px-6">
                 <h1
-                  title={data?.title}
-                  className="text-3xl font-bold tracking-tight text-white truncate"
+                  title={org.title}
+                  className="font-app-display text-3xl text-foreground truncate"
                 >
-                  {data?.title}
+                  {org.title}
                 </h1>
               </div>
             </div>
 
             {/* Content Section */}
-            <div className="flex-1 bg-white dark:bg-gray-800 p-6">
+            <div className="flex-1 bg-card p-6">
               <div className="space-y-6">
                 {/* Description */}
-                <div className="border-t border-border/70 dark:border-gray-700 pt-4">
-                  <h2 className="text-md text-foreground dark:text-gray-100 mb-2">Description:</h2>
+                <div className="border-t border-border/70 pt-4">
+                  <h2 className="text-md text-foreground mb-2">Description:</h2>
                   <p
-                    title={data?.description}
-                    className="text-sm text-muted-foreground dark:text-gray-300 leading-relaxed line-clamp-3"
+                    title={org.description}
+                    className="text-sm text-muted-foreground leading-relaxed line-clamp-3"
                   >
-                    {data?.description}
+                    {org.description}
                   </p>
                 </div>
 
                 {/* Access Code */}
-                <div className="border-t border-border/70 dark:border-gray-700 pt-4 space-y-3">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground dark:text-muted-foreground">
+                <div className="border-t border-border/70 pt-4 space-y-3">
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground">
                     Access Code
                   </div>
-                  <div className="flex items-center gap-2 bg-muted/50 dark:bg-gray-900/50 p-2 rounded-lg">
-                    <code className="text-sm font-mono font-medium text-foreground dark:text-gray-100 select-all flex-1">
+                  <div className="flex items-center gap-2 bg-muted/50 p-2 rounded-lg">
+                    <code className="text-sm font-mono font-medium text-foreground select-all flex-1">
                       {showAccessCode ? org.orgId : "••••••••"}
                     </code>
                     <button
                       type="button"
-                      className="focus:outline-none hover:bg-muted dark:hover:bg-gray-800 p-1.5 rounded-md transition-colors"
+                      className="focus:outline-none hover:bg-muted p-1.5 rounded-md transition-colors"
                       onClick={(e) => {
                         e.preventDefault();
                         setShowAccessCode((v) => !v);
@@ -131,7 +111,7 @@ function HomePageCard({ org }: HomePageCardProps) {
                     </button>
                     <button
                       type="button"
-                      className="focus:outline-none hover:bg-muted dark:hover:bg-gray-800 p-1.5 rounded-md transition-colors"
+                      className="focus:outline-none hover:bg-muted p-1.5 rounded-md transition-colors"
                       onClick={(e) => {
                         e.preventDefault();
                         navigator.clipboard.writeText(org.orgId);
@@ -162,7 +142,7 @@ function HomePageCard({ org }: HomePageCardProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-10 w-10 rounded-full border border-border bg-card/90 text-muted-foreground shadow-sm transition-all hover:bg-accent hover:text-foreground hover:shadow-md"
+                className="h-10 w-10 rounded-full border border-border bg-card/90 text-muted-foreground transition-all hover:bg-accent hover:text-foreground"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -185,7 +165,7 @@ function HomePageCard({ org }: HomePageCardProps) {
                 <div className="space-y-2">
                   <Label htmlFor="org-name">
                     Please type the organization name{" "}
-                    <span className="font-semibold text-red-600">{orgName}</span> to confirm
+                    <span className="font-semibold text-destructive">{orgName}</span> to confirm
                     deletion:
                   </Label>
                   <Input

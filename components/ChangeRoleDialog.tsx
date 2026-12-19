@@ -12,7 +12,7 @@ import { useState, useTransition } from "react";
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { changeProjectMemberRole } from "@/actions/actions";
+import { changeProjectMemberRole } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { UserCog } from "lucide-react";
 
@@ -72,18 +72,19 @@ export default function ChangeRoleDialog({
         {trigger || (
           <Button variant="outline" size="sm" className="flex items-center gap-2">
             <UserCog className="h-4 w-4" />
-            Change Role
+            Change Group Role
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <UserCog className="h-5 w-5 text-blue-600" />
-            Change Member Role
+            <UserCog className="h-5 w-5 text-brand" />
+            Change Group Member Role
           </DialogTitle>
           <DialogDescription>
-            Change the role for <strong>{memberEmail}</strong> in this project.
+            Change the role for <strong>{memberEmail}</strong> in this group. This applies across
+            its teams.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -100,13 +101,17 @@ export default function ChangeRoleDialog({
                 <SelectItem value="admin">
                   <div className="flex flex-col">
                     <span className="font-medium">Admin</span>
-                    <span className="text-sm text-gray-500">Full access to project management</span>
+                    <span className="text-sm text-muted-foreground">
+                      Manage the group and its teams
+                    </span>
                   </div>
                 </SelectItem>
                 <SelectItem value="member">
                   <div className="flex flex-col">
                     <span className="font-medium">Member</span>
-                    <span className="text-sm text-gray-500">Standard project access</span>
+                    <span className="text-sm text-muted-foreground">
+                      Participate in assigned teams
+                    </span>
                   </div>
                 </SelectItem>
               </SelectContent>
@@ -114,7 +119,7 @@ export default function ChangeRoleDialog({
           </div>
           <div className="flex gap-3 pt-4">
             <Button onClick={handleChangeRole} disabled={isPending} className="flex-1">
-              {isPending ? "Changing..." : "Change Role"}
+              {isPending ? "Changing..." : "Change Group Role"}
             </Button>
             <Button onClick={() => setIsOpen(false)} variant="outline" disabled={isPending}>
               Cancel

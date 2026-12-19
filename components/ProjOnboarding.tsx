@@ -1,7 +1,9 @@
 "use client";
+import { getMyGroupMembership } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
 import React, { useEffect, useState } from "react";
 
-import { useAnimations } from "@/contexts/AnimationContext";
+import { useAnimations } from "@/components/providers/AnimationContext";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -13,12 +15,9 @@ import {
 import { Button } from "./ui/button";
 import { projHeader, projQuestions } from "@/types/types";
 import { Progress } from "@/components/ui/progress";
-import { setProjOnboardingSurvey } from "@/actions/actions";
+import { setProjOnboardingSurvey } from "@/lib/client-actions";
 import { toast } from "sonner";
-import { db } from "@/firebase";
-import { useDocument } from "react-firebase-hooks/firestore";
-import { doc } from "firebase/firestore";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/lib/auth-client";
 import { Textarea } from "./ui/textarea";
 import TimeSlotSelector from "./TimeSlotSelector";
 
@@ -203,14 +202,15 @@ const ProjOnboarding = ({ orgId, projId, onDismiss }: ProjOnboardingProps) => {
   const [page, setPage] = useState(0);
 
   const { user } = useUser();
-  const userEmail = user?.primaryEmailAddress?.emailAddress;
+  const userEmail = user?.email;
 
-  const [userData] = useDocument(
-    userEmail && orgId ? doc(db, "users", userEmail, "orgs", orgId) : null
+  const [userData] = useWorkspaceQuery(
+    userEmail && orgId ? `membership:${orgId}:${userEmail}` : null,
+    () => getMyGroupMembership(orgId)
   );
 
   // Check if user has completed the survey
-  const hasCompletedSurvey = userData?.data()?.projOnboardingSurveyResponse;
+  const hasCompletedSurvey = Boolean(userData?.projOnboardingSurveyResponse?.length);
 
   useEffect(() => {
     // Only show the dialog if user hasn't completed the survey

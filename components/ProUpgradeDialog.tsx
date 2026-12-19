@@ -24,21 +24,21 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent className="w-full max-w-6xl p-0 overflow-hidden">
         {/* Header with gradient background */}
-        <div className="bg-gradient-to-br from-purple-600 via-blue-600 to-indigo-700 p-6 text-white relative overflow-hidden">
+        <div className="border-b border-border bg-muted p-6 text-foreground relative overflow-hidden">
           {/* Background decoration */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
-          <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+          <div className="absolute top-0 right-0 w-32 h-32 bg-brand/5 rounded-full -translate-y-16 translate-x-16"></div>
+          <div className="absolute bottom-0 left-0 w-24 h-24 bg-brand/5 rounded-full translate-y-12 -translate-x-12"></div>
 
           <div className="relative z-10">
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-3 bg-white/20 rounded-full backdrop-blur-sm">
-                <Crown className="h-8 w-8 text-yellow-300" />
+              <div className="p-3 bg-card border border-border rounded-full">
+                <Crown className="h-8 w-8 text-brand" />
               </div>
               <div>
                 <AlertDialogTitle className="text-3xl font-bold mb-2">
                   Upgrade to Afora Pro
                 </AlertDialogTitle>
-                <AlertDialogDescription className="text-blue-100 text-lg">
+                <AlertDialogDescription className="text-muted-foreground text-lg">
                   Make your team planning process more efficient and intelligent
                 </AlertDialogDescription>
               </div>
@@ -46,10 +46,10 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
 
             {/* Price badge */}
             <div className="flex items-center gap-3 mt-6">
-              <Badge className="bg-yellow-400 text-yellow-900 px-4 py-2 text-lg font-bold">
+              <Badge className="bg-brand/10 text-brand px-4 py-2 text-lg font-bold">
                 Only +1.99 USD / month
               </Badge>
-              <span className="text-blue-100 text-sm">7-day free trial</span>
+              <span className="text-muted-foreground text-sm">7-day free trial</span>
             </div>
           </div>
         </div>
@@ -61,13 +61,13 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
             <div className="space-y-4">
               <div>
                 <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-purple-600" />
+                  <Sparkles className="h-5 w-5 text-brand" />
                   Pro features unlocked
                 </h3>
                 <div className="space-y-3">
                   <div className="flex items-start gap-3">
-                    <div className="p-1 bg-green-100 rounded-full mt-1">
-                      <Check className="h-4 w-4 text-green-600" />
+                    <div className="p-1 bg-green-500/10 rounded-full mt-1">
+                      <Check className="h-4 w-4 text-green-700 dark:text-green-400" />
                     </div>
                     <div>
                       <p className="font-medium text-foreground">
@@ -79,8 +79,8 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <div className="p-1 bg-green-100 rounded-full mt-1">
-                      <Check className="h-4 w-4 text-green-600" />
+                    <div className="p-1 bg-green-500/10 rounded-full mt-1">
+                      <Check className="h-4 w-4 text-green-700 dark:text-green-400" />
                     </div>
                     <div>
                       <p className="font-medium text-foreground">Advanced project analysis</p>
@@ -90,8 +90,8 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <div className="p-1 bg-green-100 rounded-full mt-1">
-                      <Check className="h-4 w-4 text-green-600" />
+                    <div className="p-1 bg-green-500/10 rounded-full mt-1">
+                      <Check className="h-4 w-4 text-green-700 dark:text-green-400" />
                     </div>
                     <div>
                       <p className="font-medium text-foreground">Unlimited task generation</p>
@@ -101,8 +101,8 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <div className="p-1 bg-green-100 rounded-full mt-1">
-                      <Check className="h-4 w-4 text-green-600" />
+                    <div className="p-1 bg-green-500/10 rounded-full mt-1">
+                      <Check className="h-4 w-4 text-green-700 dark:text-green-400" />
                     </div>
                     <div>
                       <p className="font-medium text-foreground">Priority customer support</p>
@@ -119,14 +119,14 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
             <div className="space-y-4">
               <div>
                 <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                  <Zap className="h-5 w-5 text-yellow-600" />
+                  <Zap className="h-5 w-5 text-yellow-700 dark:text-yellow-400" />
                   Why choose Pro?
                 </h3>
                 <div className="space-y-3">
-                  <Card className="border-l-4 border-l-purple-500">
+                  <Card className="border-l-4 border-l-brand">
                     <CardContent className="p-4">
                       <div className="flex items-center gap-3 mb-2">
-                        <Target className="h-5 w-5 text-purple-600" />
+                        <Target className="h-5 w-5 text-brand" />
                         <span className="font-medium">Save 80% planning time</span>
                       </div>
                       <p className="text-sm text-muted-foreground">
@@ -138,7 +138,7 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
                   <Card className="border-l-4 border-l-blue-500">
                     <CardContent className="p-4">
                       <div className="flex items-center gap-3 mb-2">
-                        <Users className="h-5 w-5 text-blue-600" />
+                        <Users className="h-5 w-5 text-brand" />
                         <span className="font-medium">Improve team collaboration</span>
                       </div>
                       <p className="text-sm text-muted-foreground">
@@ -150,7 +150,7 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
                   <Card className="border-l-4 border-l-green-500">
                     <CardContent className="p-4">
                       <div className="flex items-center gap-3 mb-2">
-                        <BarChart3 className="h-5 w-5 text-green-600" />
+                        <BarChart3 className="h-5 w-5 text-green-700 dark:text-green-400" />
                         <span className="font-medium">Data-driven decision-making</span>
                       </div>
                       <p className="text-sm text-muted-foreground">
@@ -165,7 +165,7 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
           </div>
 
           {/* Call to action */}
-          <div className="mt-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg border border-purple-200">
+          <div className="mt-6 p-4 bg-muted rounded-lg border border-border">
             <div className="text-center">
               <h4 className="text-lg font-semibold text-foreground mb-2">
                 🚀 Now upgrade, immediately experience Pro features!
@@ -185,7 +185,7 @@ const ProUpgradeDialog = ({ open, onOpenChange, onUpgrade, onCancel }: ProUpgrad
             </Button>
             <Button
               onClick={onUpgrade}
-              className="w-2/3 sm:flex-none bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold py-3 px-6 shadow-lg hover:shadow-xl transition-all duration-200"
+              className="w-2/3 sm:flex-none bg-primary text-primary-foreground hover:bg-primary/90 font-semibold py-3 px-6 transition-all duration-200"
             >
               <Crown className="mr-2 h-5 w-5" />
               Start 7-day free trial

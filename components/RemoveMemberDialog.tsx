@@ -11,7 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTransition } from "react";
-import { removeProjectMember } from "@/actions/actions";
+import { removeProjectMember } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
 
@@ -56,7 +56,7 @@ export default function RemoveMemberDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-red-600" />
+            <AlertTriangle className="h-5 w-5 text-destructive" />
             Remove Team Member
           </AlertDialogTitle>
           <AlertDialogDescription>

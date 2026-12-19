@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useClerkAvatarMap } from "@/hooks/useClerkAvatarMap";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 
 interface TaskManagementProps {
   tasks: Task[];
@@ -55,7 +55,7 @@ const TaskManagement = ({
     () => [...new Set(tasks.map((t) => t.assignee).filter((e): e is string => Boolean(e)))],
     [tasks]
   );
-  const { getUrl: assigneeClerkAvatarUrl } = useClerkAvatarMap(assigneeEmails);
+  const { getUrl: assigneeAvatarUrl } = useProfileAvatarMap(assigneeEmails);
   // const tasksCompleted = tasks.filter((task) => task.isCompleted).length;
 
   // Function to check if a task is within one day of hard deadline (uses hard_deadline to match displayed "Due")
@@ -101,24 +101,24 @@ const TaskManagement = ({
   });
 
   return (
-    <div className="overflow-hidden rounded-lg bg-gradient-to-br from-background to-muted/40">
+    <div className="overflow-hidden rounded-lg bg-background">
       {/* Main Task List */}
-      <div className="flex w-full flex-col rounded-lg bg-card shadow-lg">
+      <div className="flex w-full flex-col rounded-lg bg-card">
         {/* Header */}
-        <div className="p-6 border-b border-border bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+        <div className="p-6 border-b border-border bg-muted text-foreground">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-white bg-opacity-20 rounded-lg">
+            <div className="p-2 bg-card border border-transparent rounded-lg">
               <User className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-xl font-bold">Task Management</h2>
+              <h2 className="font-app-display text-xl">Task Management</h2>
               <p className="text-xs opacity-90">Manage all tasks</p>
             </div>
           </div>
 
           {/* Stats Cards */}
           {/* <div className="grid grid-cols-2 gap-3">
-                        <div className="bg-white bg-opacity-20 backdrop-blur-sm p-3 rounded-lg">
+                        <div className="bg-card border border-transparent p-3 rounded-lg">
                             <div className="text-2xl font-bold">
                                 {sortedTasks.length}
                             </div>
@@ -126,7 +126,7 @@ const TaskManagement = ({
                                 Total Tasks
                             </div>
                         </div>
-                        <div className="bg-white bg-opacity-20 backdrop-blur-sm p-3 rounded-lg">
+                        <div className="bg-card border border-transparent p-3 rounded-lg">
                             <div className="text-2xl font-bold">
                                 {tasksCompleted}
                             </div>
@@ -156,14 +156,14 @@ const TaskManagement = ({
                   >
                     <Card
                       key={task.id}
-                      className={`min-w-0 overflow-hidden transition-all duration-200 hover:shadow-lg group relative border-2 ${
+                      className={`min-w-0 overflow-hidden transition-colors duration-200 group relative border ${
                         isDeadlineSoon
-                          ? "border-red-500 animate-flash-red"
+                          ? "border-destructive/70 dark:border-destructive/70"
                           : isSoftDeadlineSoon
-                            ? "border-orange-200"
+                            ? "border-orange-400/50 dark:border-orange-400/50"
                             : isMyPendingTask
-                              ? "border-l-4 border-l-amber-400 bg-yellow-50 dark:bg-yellow-950/25"
-                              : ""
+                              ? "border-transparent bg-yellow-50 dark:border-transparent dark:bg-yellow-950/25"
+                              : "hover:bg-muted/50"
                       }`}
                     >
                       <CardHeader className="min-w-0 pb-3">
@@ -206,11 +206,11 @@ const TaskManagement = ({
                                   <DropdownMenu.Content
                                     align="start"
                                     side="left"
-                                    className="z-50 min-w-[8rem] overflow-hidden rounded-md border border-slate-100 bg-card p-1 shadow-md animate-in slide-in-from-right-2"
+                                    className="workspace-float z-50 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground animate-in slide-in-from-right-2"
                                   >
                                     {isUnassigned && handleAcceptTask && (
                                       <DropdownMenu.Item
-                                        className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm text-blue-600 outline-none transition-colors hover:bg-accent/80 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                                        className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm text-brand outline-none transition-colors hover:bg-accent/80 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                                         onClick={() => handleAcceptTask(task.id)}
                                       >
                                         <User className="mr-2 h-4 w-4" />
@@ -238,7 +238,7 @@ const TaskManagement = ({
                                                                                     </DropdownMenu.Item>
                                                                                 )} */}
                                         <DropdownMenu.Item
-                                          className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm text-red-600 outline-none transition-colors hover:bg-accent/80 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                                          className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm text-destructive outline-none transition-colors hover:bg-accent/80 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                                           onSelect={() => {
                                             setTaskToDelete(task.id);
                                             setIsOpen(true);
@@ -264,11 +264,11 @@ const TaskManagement = ({
                             {task.assignee && (
                               <Avatar className="h-6 w-6 shrink-0">
                                 <AvatarImage
-                                  src={assigneeClerkAvatarUrl(task.assignee) || undefined}
+                                  src={assigneeAvatarUrl(task.assignee) || undefined}
                                   alt=""
                                   className="object-cover"
                                 />
-                                <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-[10px] text-white font-medium">
+                                <AvatarFallback className="bg-accent text-[10px] text-accent-foreground font-medium">
                                   {task.assignee.charAt(0).toUpperCase()}
                                 </AvatarFallback>
                               </Avatar>
@@ -281,12 +281,12 @@ const TaskManagement = ({
                           <span
                             className={`shrink-0 justify-self-end text-xs px-2 py-1 rounded-full ${
                               task.isCompleted
-                                ? "bg-green-100 text-green-800"
+                                ? "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300"
                                 : task.status === "overdue"
-                                  ? "bg-red-100 text-red-800"
+                                  ? "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300"
                                   : !task.assignee || task.status === "available"
-                                    ? "bg-slate-100 text-slate-700"
-                                    : "bg-yellow-100 text-yellow-800"
+                                    ? "bg-muted text-muted-foreground"
+                                    : "bg-yellow-100 text-yellow-800 dark:bg-yellow-950/30 dark:text-yellow-200"
                             }`}
                           >
                             {task.isCompleted
@@ -310,7 +310,7 @@ const TaskManagement = ({
               })
             ) : (
               <div className="col-span-full text-center py-12">
-                <CircleCheckBig className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                <CircleCheckBig className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-foreground mb-2">No tasks created yet</h3>
                 <p className="text-muted-foreground">
                   Create your first task to get started with team management.

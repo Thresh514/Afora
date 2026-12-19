@@ -1,9 +1,37 @@
-import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { auth } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
+}) {
+  const params = await searchParams;
+  const callbackUrl = params.callbackUrl;
+  // Only navigate back to internal paths after login.
+  let destination = "/home";
+  if (typeof callbackUrl === "string") {
+    try {
+      const origin = process.env.NEXTAUTH_URL || "http://localhost:3000";
+      const url = new URL(callbackUrl, origin);
+      if (
+        url.origin === new URL(origin).origin &&
+        !url.pathname.startsWith("/login") &&
+        !url.pathname.startsWith("//")
+      ) {
+        destination = url.pathname + url.search + url.hash;
+      }
+    } catch {
+      // Ignore malformed callback URLs.
+    }
+  }
+  if ((await auth())?.user.email) redirect(destination);
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-r from-afora/10 via-afora/5 to-afora/10 px-4 py-12">
       <div className="flex w-full max-w-sm flex-col gap-4">
@@ -18,12 +46,30 @@ export default function LoginPage() {
             Back
           </Link>
         </Button>
-        <SignIn
-          forceRedirectUrl="/home"
-          fallbackRedirectUrl="/home"
-          signUpForceRedirectUrl="/home"
-          signUpFallbackRedirectUrl="/home"
-        />
+        <div className="rounded-2xl border border-border bg-card p-8 shadow-lg text-center space-y-6">
+          <Image
+            src="/logoFull.svg"
+            alt="Afora"
+            width={130}
+            height={42}
+            className="mx-auto"
+            priority
+          />
+          <div className="space-y-2">
+            <h1 className="text-2xl font-semibold">Welcome to Afora</h1>
+            <p className="text-sm text-muted-foreground">
+              Sign in or create an account to get started.
+            </p>
+          </div>
+          {params.error && (
+            <p role="alert" className="text-sm text-destructive">
+              {params.error === "AccessDenied"
+                ? "Please use a Google account with a verified email address."
+                : "Google sign-in failed. Please try again."}
+            </p>
+          )}
+          <GoogleSignInButton callbackUrl={destination} />
+        </div>
       </div>
     </main>
   );

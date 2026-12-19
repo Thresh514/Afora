@@ -1,4 +1,6 @@
 "use client";
+import { getTeam } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -15,20 +17,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { GeneratedTasks, Project, projQuestions, teamCharterQuestions } from "@/types/types";
-import { db } from "@/firebase";
-import { useDocument } from "react-firebase-hooks/firestore";
-import { doc, getDoc } from "firebase/firestore";
+import { GeneratedTasks, Project } from "@/types/types";
 import { toast } from "sonner";
 import { useState, useTransition } from "react";
-import { generateTask } from "@/ai_scripts/generateTask";
+import { generateTeamTasks } from "@/actions/ai";
 import { Loader2 } from "lucide-react";
-import { updateStagesTasks } from "@/actions/actions";
+import { updateStagesTasks } from "@/lib/client-actions";
 import LoadingOverlay from "./LoadingOverlay";
 import ErrorDisplay, { ErrorInfo, showErrorToast } from "./ErrorDisplay";
 
 const GenerateTasksButton = ({
-  orgId,
   projId,
   teamCharterResponses,
 }: {
@@ -37,7 +35,7 @@ const GenerateTasksButton = ({
   teamCharterResponses: string[];
 }) => {
   const [open, setOpen] = useState(false);
-  const [proj, loading, error] = useDocument(doc(db, "projects", projId));
+  const [proj, loading, error] = useWorkspaceQuery(`team:${projId}`, () => getTeam(projId));
   const [isPending, startTransition] = useTransition();
   const [generatedOutput, setGeneratedOutput] = useState<GeneratedTasks>();
   const [taskGenerationError, setTaskGenerationError] = useState<ErrorInfo | null>(null);
@@ -62,7 +60,8 @@ const GenerateTasksButton = ({
 
     startTransition(async () => {
       await updateStagesTasks(projId, generatedOutput)
-        .then(() => {
+        .then((result) => {
+          if (!result.success) throw new Error(result.message);
           toast.success("Tasks successfully updated!");
           setOpen(false);
         })
@@ -73,7 +72,7 @@ const GenerateTasksButton = ({
     });
   };
   const handleGenerateTasks = async () => {
-    const projData = proj!.data()! as Project;
+    const projData = proj! as Project;
 
     if (!projData) {
       return;
@@ -116,55 +115,13 @@ const GenerateTasksButton = ({
         showErrorToast(errorInfo);
         return;
       }
-      const userDataPromise = allMembers.map(async (user) => {
-        const userOrg = await getDoc(doc(db, "users", user, "org", orgId));
-        const userOrgData = userOrg.data();
-        const surveyResponse = userOrgData?.projOnboardingSurveyResponse
-          ? userOrgData.projOnboardingSurveyResponse.join(",")
-          : "";
-        return `{${user}:${surveyResponse}}`;
-      });
-
-      const userData = await Promise.all(userDataPromise);
-
-      // Prepare team members data for generateTask
-      const teamMembers = await Promise.all(
-        allMembers.map(async (user) => {
-          const userOrg = await getDoc(doc(db, "users", user, "org", orgId));
-          const userOrgData = userOrg.data();
-          return {
-            email: user,
-            skills: userOrgData?.projOnboardingSurveyResponse?.[0] || "",
-            interests: userOrgData?.projOnboardingSurveyResponse?.[1] || "",
-            careerGoals: userOrgData?.projOnboardingSurveyResponse?.[3] || "",
-          };
-        })
-      );
-
-      // Create mock member capabilities if team analysis is not available
-      const memberCapabilities = teamMembers.map((member) => ({
-        member_email: member.email,
-        strengths: member.skills ? [member.skills] : [],
-        skills: member.skills ? [member.skills] : [],
-        role_suggestion: "Team Member",
-        compatibility_score: 80,
-      }));
-
       setTaskGenerationError(null);
       startTransition(async () => {
         try {
-          const output = await generateTask(
-            projQuestions,
-            userData,
-            teamCharterQuestions,
-            teamCharterResponses,
-            teamMembers,
-            memberCapabilities
-          );
-
-          // console.log("API Response:", output);
-          const parsed: GeneratedTasks = JSON.parse(output);
-          setGeneratedOutput(parsed);
+          const result = await generateTeamTasks(projId);
+          if (!result.success || !result.data)
+            throw new Error(result.message || "Task generation failed");
+          setGeneratedOutput(result.data);
           setTaskGenerationError(null);
         } catch (error) {
           console.error("Task generation error:", error);
@@ -278,11 +235,11 @@ const GenerateTasksButton = ({
                             <div className="space-y-3">
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <p className="text-sm">
-                                  <strong className="text-blue-600">Soft Deadline:</strong>{" "}
+                                  <strong className="text-brand">Soft Deadline:</strong>{" "}
                                   <span className="font-medium">{task.soft_deadline}</span>
                                 </p>
                                 <p className="text-sm">
-                                  <strong className="text-red-600">Hard Deadline:</strong>{" "}
+                                  <strong className="text-destructive">Hard Deadline:</strong>{" "}
                                   <span className="font-medium">{task.hard_deadline}</span>
                                 </p>
                               </div>

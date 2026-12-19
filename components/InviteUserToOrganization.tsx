@@ -11,7 +11,7 @@ import {
 import { FormEvent, useState, useTransition } from "react";
 import { Button } from "./ui/button";
 import { usePathname } from "next/navigation";
-import { inviteUserToOrg } from "@/actions/actions";
+import { inviteUserToOrg } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { Input } from "./ui/input";
 import {

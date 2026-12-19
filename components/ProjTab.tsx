@@ -1,11 +1,9 @@
 "use client";
-import { db } from "@/firebase";
-import { Project, Task, Organization } from "@/types/types";
-import { collection, getDocs, query, where, doc } from "firebase/firestore";
-import React, { useEffect, useState, useTransition } from "react";
-import { useCollection, useDocument } from "react-firebase-hooks/firestore";
+import { getGroupTeams, getGroup } from "@/lib/client-queries";
+import { invalidateWorkspace, useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
+import { useState, useTransition } from "react";
 import { Button } from "./ui/button";
-import { previewSmartAssignment, applyGroupAssignments } from "@/actions/actions";
+import { previewSmartAssignment, applyGroupAssignments } from "@/lib/client-actions";
 import { toast } from "sonner";
 import ProjectCard from "./ProjectCard";
 import { Folder, Briefcase, Loader2, Shuffle } from "lucide-react";
@@ -39,11 +37,9 @@ const ProjTab = ({
   orgId: string;
 }) => {
   const [isPending, startTransition] = useTransition();
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   // const [output, setOutput] = useState("");
   // const [parsedOutput, setParsedOutput] = useState<MatchingOutput | null>(null);
-  const [projectTasks, setProjectTasks] = useState<{ [key: string]: Task[] }>({});
   const [defaultTeamSize] = useState(3); // Default team size for smart matching
 
   // Smart Matching Preview Dialog State
@@ -83,17 +79,8 @@ const ProjTab = ({
   // Error handling state
   const [smartMatchingError, setSmartMatchingError] = useState<ErrorInfo | null>(null);
 
-  // 从组织的 projs 子集合读取基本项目数据
-  const orgProjectsQ = query(collection(db, "organizations", orgId, "projs"));
-  const [orgProjects] = useCollection(orgProjectsQ);
-
-  // 从主 projects 集合读取完整项目数据（包含 title）
-  const projectsQ = query(collection(db, "projects"), where("orgId", "==", orgId));
-  const [allProjects] = useCollection(projectsQ);
-
-  // 获取组织数据
-  const [org] = useDocument(doc(db, "organizations", orgId));
-  const orgData = org?.data() as Organization;
+  const [allProjects] = useWorkspaceQuery(`teams:${orgId}`, () => getGroupTeams(orgId));
+  const [orgData] = useWorkspaceQuery(`group:${orgId}`, () => getGroup(orgId));
 
   // 移除旧的用户项目获取逻辑，现在直接使用组织的项目数据
 
@@ -108,47 +95,6 @@ const ProjTab = ({
   //     }
   // }, [output]);
 
-  // Fetch project tasks for each project
-  useEffect(() => {
-    const fetchProjectTasks = async () => {
-      if (!allProjects || allProjects.docs.length === 0) return;
-
-      const tasksMap: { [key: string]: Task[] } = {};
-
-      for (const projectDoc of allProjects.docs) {
-        const projectId = projectDoc.id;
-        try {
-          const stagesQuery = query(collection(db, "projects", projectId, "stages"));
-          const stagesSnapshot = await getDocs(stagesQuery);
-
-          const allTasks: Task[] = [];
-
-          for (const stageDoc of stagesSnapshot.docs) {
-            const tasksQuery = query(
-              collection(db, "projects", projectId, "stages", stageDoc.id, "tasks")
-            );
-            const tasksSnapshot = await getDocs(tasksQuery);
-
-            const stageTasks = tasksSnapshot.docs.map((doc) => ({
-              ...(doc.data() as Task),
-              id: doc.id,
-            }));
-
-            allTasks.push(...stageTasks);
-          }
-
-          tasksMap[projectId] = allTasks;
-        } catch (error) {
-          console.error(`Error fetching tasks for project ${projectId}:`, error);
-        }
-      }
-
-      setProjectTasks(tasksMap);
-    };
-
-    fetchProjectTasks();
-  }, [allProjects, refreshTrigger]);
-
   // const handleAccept = () => {
   //     if (!parsedOutput) return;
 
@@ -159,7 +105,7 @@ const ProjTab = ({
   //                 toast.success("Teams updated successfully!");
   //                 setOutput("");
   //                 setParsedOutput(null);
-  //                 setRefreshTrigger((prev: number) => prev + 1);
+  //                 invalidateWorkspace();
   //             } else {
   //                 toast.error(result?.message || "Failed to update projects");
   //             }
@@ -171,7 +117,7 @@ const ProjTab = ({
   // };
 
   const handleProjectCreated = () => {
-    setRefreshTrigger((prev: number) => prev + 1);
+    invalidateWorkspace();
   };
 
   const handleSmartMatching = async () => {
@@ -293,7 +239,7 @@ const ProjTab = ({
         setIsPreviewDialogOpen(false);
         setPreviewData(null);
         setPreviewChanges({});
-        setRefreshTrigger((prev: number) => prev + 1);
+        invalidateWorkspace();
       } catch (error) {
         console.error("Error applying changes:", error);
         showErrorToast({
@@ -413,35 +359,9 @@ const ProjTab = ({
     toast.success(`Member ${actionType} in preview! Click "Confirm Assignment" to apply.`);
   };
 
-  const totalProjects = allProjects?.docs.length || 0;
+  const totalProjects = allProjects?.length || 0;
 
-  // 合并项目数据：从主集合获取 title，从组织子集合获取成员信息
-  const allProjectsData = (allProjects?.docs || []).map((doc) => {
-    const mainData = doc.data(); // 主集合数据（包含 title）
-    const orgProjectDoc = orgProjects?.docs.find((orgDoc) => orgDoc.id === doc.id);
-    const orgData = orgProjectDoc?.data(); // 组织子集合数据（包含成员信息）
-
-    return {
-      projId: doc.id,
-      orgId: orgId,
-      title: mainData?.title, // 从主集合读取 title
-      members: orgData?.members || [], // 从组织子集合读取成员
-      admins: orgData?.admins || [], // 从组织子集合读取管理员
-      adminsAsUsers: orgData?.adminsAsUsers || [],
-      teamCharterResponse: mainData?.teamCharterResponse || [],
-      teamSize: orgData?.teamSize, // 从组织子集合读取团队大小
-      createdAt: mainData?.createdAt,
-      description: mainData?.description,
-      projectType: mainData?.projectType,
-      ...mainData,
-      // 用组织子集合的数据覆盖成员相关字段
-      ...(orgData && {
-        members: orgData.members || [],
-        admins: orgData.admins || [],
-        teamSize: orgData.teamSize,
-      }),
-    } as Project;
-  });
+  const allProjectsData = allProjects || [];
 
   // 根据用户角色过滤项目
   const displayProjects =
@@ -473,25 +393,25 @@ const ProjTab = ({
         description="Analyzing team compatibility and generating optimal member assignments..."
       />
 
-      <div className="flex h-auto overflow-hidden rounded-lg bg-gradient-to-br from-background to-muted/40">
+      <div className="flex h-auto overflow-hidden rounded-lg bg-background">
         {/* Left Sidebar */}
         <div className="w-80 bg-card border-r border-border flex flex-col">
           {/* Header */}
-          <div className="p-6 border-b border-border bg-gradient-to-r from-purple-600 to-blue-600 text-white">
+          <div className="p-6 border-b border-border bg-muted text-foreground">
             <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 bg-white bg-opacity-20 rounded-lg">
+              <div className="p-2 bg-card border border-transparent rounded-lg">
                 <Briefcase className="h-6 w-6" />
               </div>
-              <h2 className="text-xl font-bold">Team Management</h2>
+              <h2 className="font-app-display text-xl">Team Management</h2>
             </div>
 
             {/* Stats Cards */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-white bg-opacity-20 backdrop-blur-sm p-3 rounded-lg">
+              <div className="bg-card border border-transparent p-3 rounded-lg">
                 <div className="text-2xl font-bold">{totalProjects}</div>
                 <div className="text-xs opacity-90">Total Teams</div>
               </div>
-              <div className="bg-white bg-opacity-20 backdrop-blur-sm p-3 rounded-lg">
+              <div className="bg-card border border-transparent p-3 rounded-lg">
                 <div className="text-2xl font-bold">{activeProjects}</div>
                 <div className="text-xs opacity-90">Active</div>
               </div>
@@ -502,7 +422,7 @@ const ProjTab = ({
           <div className="flex-1 overflow-y-auto p-4">
             <div className="space-y-4">
               <div className="text-sm font-medium text-muted-foreground">Team Overview</div>
-              <Card className="border-0 shadow-sm">
+              <Card className="border-0">
                 <CardContent className="p-4">
                   <div className="space-y-3">
                     <div className="flex justify-between items-center">
@@ -554,7 +474,7 @@ const ProjTab = ({
                       isPreviewLoading ||
                       (orgData ? (orgData.members?.length || 0) === 0 : true)
                     }
-                    className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
+                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                     size="sm"
                   >
                     <Shuffle className="h-4 w-4 mr-2" />
@@ -634,7 +554,7 @@ const ProjTab = ({
             <div className="space-y-6">
               {displayProjects.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {displayProjects
+                  {[...displayProjects]
                     .sort((a, b) => (a.title || "").localeCompare(b.title || ""))
                     .map((proj) => (
                       <div key={proj.projId} className="group">
@@ -644,7 +564,8 @@ const ProjTab = ({
                           projectName={proj.title}
                           members={proj.members}
                           admins={proj.admins}
-                          tasks={projectTasks[proj.projId] || []}
+                          tasks={[]}
+                          taskCounts={proj.taskCounts}
                           backgroundImage=""
                         />
                       </div>
@@ -652,7 +573,7 @@ const ProjTab = ({
                 </div>
               ) : (
                 <div className="text-center py-12">
-                  <div className="mx-auto max-w-md rounded-xl bg-gradient-to-br from-muted/60 to-card p-6">
+                  <div className="mx-auto max-w-md rounded-xl border border-border bg-muted/60 p-6">
                     <Folder className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                     <h3 className="text-lg font-medium text-foreground mb-2">
                       {userRole === "admin" ? "Welcome to Team Management!" : "No teams assigned"}
@@ -684,26 +605,26 @@ const ProjTab = ({
             <div className="space-y-6">
               {/* Statistics */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                <div className="bg-blue-50 p-3 rounded-lg">
-                  <div className="text-lg font-bold text-blue-600">
+                <div className="bg-muted p-3 rounded-lg">
+                  <div className="text-lg font-semibold text-brand">
                     {previewData.totalUnassigned}
                   </div>
                   <div className="text-xs">Total Unassigned</div>
                 </div>
-                <div className="bg-green-50 p-3 rounded-lg">
-                  <div className="text-lg font-bold text-green-600">
+                <div className="bg-muted p-3 rounded-lg">
+                  <div className="text-lg font-semibold text-green-700 dark:text-green-400">
                     {previewData.totalAssigned || 0}
                   </div>
                   <div className="text-xs">Will Be Assigned</div>
                 </div>
-                <div className="bg-purple-50 p-3 rounded-lg">
-                  <div className="text-lg font-bold text-purple-600">
+                <div className="bg-muted p-3 rounded-lg">
+                  <div className="text-lg font-semibold text-foreground">
                     {previewData.totalProjectsNeedingMembers}
                   </div>
                   <div className="text-xs">Projects Involved</div>
                 </div>
-                <div className="bg-orange-50 p-3 rounded-lg">
-                  <div className="text-lg font-bold text-orange-600">
+                <div className="bg-muted p-3 rounded-lg">
+                  <div className="text-lg font-semibold text-orange-700 dark:text-orange-400">
                     {Math.round(
                       previewData.preview?.reduce((sum, p) => {
                         const score = p.aiMatchingScore ?? 0;
@@ -740,7 +661,7 @@ const ProjTab = ({
             <Button
               onClick={handleConfirmAssignment}
               disabled={isPending}
-              className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+              className="bg-primary hover:bg-primary/90"
             >
               {isPending ? (
                 <>

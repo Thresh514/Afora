@@ -1,10 +1,8 @@
 "use client";
 
-import { db } from "@/firebase";
-// import { useUser } from "@clerk/nextjs";
-import { doc } from "firebase/firestore";
+import { getGroup } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
 import { usePathname } from "next/navigation";
-import { useDocument } from "react-firebase-hooks/firestore";
 
 // pop document from next navigation
 function People() {
@@ -20,9 +18,9 @@ function People() {
   //   doc(db, 'documents', roomId[2])
   // );
 
-  const [docSnapshot] = useDocument(doc(db, "documents", roomId[2]));
-
-  const data = docSnapshot?.data();
+  const [data] = useWorkspaceQuery(roomId[2] ? `group:${roomId[2]}` : null, () =>
+    getGroup(roomId[2])
+  );
 
   // console.log("data :", data);
   // console.log("members:", data?.members);

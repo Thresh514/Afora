@@ -79,7 +79,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
   const getStreakDisplay = (streak: number) => {
     if (streak === 0) return null;
     return (
-      <div className="flex items-center gap-1 text-orange-600">
+        <div className="flex items-center gap-1 text-orange-700 dark:text-orange-400">
         <Flame className="h-4 w-4" />
         <span className="text-sm font-semibold">{streak}</span>
       </div>
@@ -150,9 +150,9 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
 
                     const cardClassName = `flex items-center gap-4 p-4 rounded-lg border ${
                       isCurrentUserCard
-                        ? "bg-primary/12 border-primary/35 ring-1 ring-primary/25"
-                        : "bg-gradient-to-r from-muted/60 to-card"
-                    } ${isOutOfRange ? "border-dashed border-orange-300 bg-orange-50" : ""}`;
+                        ? "bg-accent border-transparent"
+                        : "bg-muted/40"
+                    } ${isOutOfRange ? "border-dashed border-orange-400/50 bg-orange-500/10" : ""}`;
 
                     return (
                       <div key={user.userId} className={cardClassName}>
@@ -166,7 +166,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`font-semibold ${isCurrentUserCard ? "text-blue-800" : ""}`}
+                              className={`font-semibold ${isCurrentUserCard ? "text-brand" : ""}`}
                             >
                               {formatEmail(user.email)}
                               {isCurrentUserCard && " (You)"}
@@ -176,7 +176,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
                             {isOutOfRange && (
                               <Badge
                                 variant="outline"
-                                className="text-orange-600 border-orange-300"
+                                className="border-orange-400/50 text-orange-700 dark:text-orange-300"
                               >
                                 Your Rank
                               </Badge>
@@ -189,7 +189,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
                         </div>
 
                         <div className="text-right">
-                          <div className="text-2xl font-bold text-blue-600">{user.totalPoints}</div>
+                          <div className="text-2xl font-bold text-brand">{user.totalPoints}</div>
                           <div className="text-sm text-muted-foreground">points</div>
                         </div>
                       </div>
@@ -214,7 +214,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
 
                     const cardClassName = `flex items-center gap-4 p-3 rounded-lg border ${
                       isCurrentUserCard
-                        ? "bg-primary/12 border-primary/35 ring-1 ring-primary/25"
+                        ? "bg-accent border-transparent"
                         : "hover:bg-muted/50"
                     }`;
 
@@ -234,7 +234,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`font-medium ${isCurrentUserCard ? "text-blue-800" : ""}`}
+                              className={`font-medium ${isCurrentUserCard ? "text-brand" : ""}`}
                             >
                               {formatEmail(user.email)}
                               {isCurrentUserCard && " (You)"}
@@ -246,7 +246,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
                           </div>
                         </div>
 
-                        <div className="text-lg font-semibold text-blue-600">
+                        <div className="text-lg font-semibold text-brand">
                           {user.totalPoints}
                         </div>
                       </div>
@@ -275,7 +275,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
                     const rank = currentUserRank;
 
                     return (
-                      <div className="flex items-center gap-4 rounded-lg border border-primary/35 bg-primary/12 p-3 ring-1 ring-primary/25">
+                      <div className="flex items-center gap-4 rounded-lg border border-transparent bg-accent p-3">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 flex items-center justify-center text-muted-foreground font-bold">
                             {rank}
@@ -289,11 +289,11 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
 
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium text-blue-800">
+                            <span className="font-medium text-brand">
                               {formatEmail(user.email)} (You)
                             </span>
                             {getStreakDisplay(user.streak)}
-                            <Badge variant="outline" className="text-orange-600 border-orange-300">
+                            <Badge variant="outline" className="border-orange-400/50 text-orange-700 dark:text-orange-300">
                               Your Rank
                             </Badge>
                           </div>
@@ -302,7 +302,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
                           </div>
                         </div>
 
-                        <div className="text-lg font-semibold text-blue-600">
+                        <div className="text-lg font-semibold text-brand">
                           {user.totalPoints}
                         </div>
                       </div>
@@ -353,7 +353,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
                         <tr
                           key={user.userId}
                           className={`border-b hover:bg-muted/50 ${
-                            isCurrentUserRow ? "bg-primary/12 hover:bg-primary/18" : ""
+                            isCurrentUserRow ? "bg-accent hover:bg-accent/80" : ""
                           }`}
                         >
                           <td className="py-3">
@@ -364,7 +364,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
                                 </AvatarFallback>
                               </Avatar>
                               <span
-                                className={`font-medium ${isCurrentUserRow ? "text-blue-800" : ""}`}
+                                className={`font-medium ${isCurrentUserRow ? "text-brand" : ""}`}
                               >
                                 {formatEmail(user.email)}
                                 {isCurrentUserRow && " (You)"}
@@ -384,13 +384,13 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ userScores, currentUserEmail 
                           </td>
                           <td className="text-center py-3">
                             <div className="flex items-center justify-center gap-1">
-                              <Target className="h-4 w-4 text-blue-500" />
+                              <Target className="h-4 w-4 text-brand" />
                               {user.tasksAssigned}
                             </div>
                           </td>
                           <td className="text-center py-3">
                             <div className="flex items-center justify-center gap-1">
-                              <Clock className="h-4 w-4 text-purple-500" />
+                              <Clock className="h-4 w-4 text-brand" />
                               {user.averageCompletionTime.toFixed(1)}h
                             </div>
                           </td>

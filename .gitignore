@@ -13,6 +13,10 @@
 /.next/
 /out/
 
+# Local UI preview
+/app/preview/
+/components/WorkspacePreview.tsx
+
 # production
 /build
 
@@ -40,3 +44,7 @@ service_key.json
 .vercel
 
 aiconfig.json
+
+# Local Firestore exports (may contain personal data)
+/firebase-dumps/
+.neon

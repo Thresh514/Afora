@@ -4,10 +4,10 @@ import { Mail } from "lucide-react";
 export default function FundUsPage() {
   return (
     <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-6">Support Afora</h1>
-      <div className="rounded-lg border border-border bg-card p-6 shadow-sm">
+      <h1 className="font-app-display text-3xl mb-6 text-foreground">Support Afora</h1>
+      <div className="rounded-lg border border-border bg-card p-6">
         <div className="flex items-center gap-2 mb-4">
-          <Mail className="text-primary" />
+          <Mail className="text-brand" />
           <span className="text-lg font-bold text-card-foreground">
             Contact Email: Afora.connect@gmail.com
           </span>

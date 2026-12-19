@@ -1,40 +1,16 @@
 "use client";
 
-import { Notification } from "@/actions/notifications";
+import type { Notification } from "@/types/notifications";
+import { getMyNotifications } from "@/lib/client-queries";
+import { markNotificationRead } from "@/lib/client-actions";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
+import { useUser } from "@/lib/auth-client";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Bell, Check, Mail, MessageSquare, Star, UserPlus } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { ScrollArea } from "@/components/ui/scroll-area";
-
-const mockNotifications: Notification[] = [
-  {
-    id: "1",
-    type: "message",
-    title: "New Message",
-    description: "Tony Stark sent you a message in team 'AI Assistant'",
-    link: "https://www.google.com",
-    time: "Just now",
-    read: false,
-  },
-  {
-    id: "2",
-    type: "mention",
-    title: "New Mention",
-    description: "Bruce Banner mentioned you in task 'Performance Optimization'",
-    time: "30 mins ago",
-    read: false,
-  },
-  {
-    id: "3",
-    type: "follow",
-    title: "New Follower",
-    description: "Peter Parker started following your team updates",
-    time: "2 hours ago",
-    read: true,
-  },
-];
 
 const getNotificationIcon = (type: Notification["type"]) => {
   switch (type) {
@@ -54,11 +30,16 @@ const getNotificationIcon = (type: Notification["type"]) => {
 };
 
 export default function NotificationDropdown() {
-  const [notifications, setNotifications] = useState(mockNotifications);
+  const { user } = useUser();
+  const [items] = useWorkspaceQuery(
+    user?.email ? `notifications:${user.email}` : null,
+    getMyNotifications
+  );
+  const notifications = items || [];
   const [open, setOpen] = useState(false);
 
-  const markAsRead = (id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  const markAsRead = async (id: string) => {
+    await markNotificationRead(id);
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -66,11 +47,7 @@ export default function NotificationDropdown() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative text-white hover:text-white hover:bg-white/20"
-        >
+        <Button variant="ghost" size="icon" className="relative text-foreground">
           <Bell className="h-8 w-8" />
           {unreadCount > 0 && (
             <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white">
@@ -121,7 +98,7 @@ export default function NotificationDropdown() {
                       className={`shrink-0 rounded-full p-1.5 ${
                         notification.read
                           ? "bg-muted text-muted-foreground"
-                          : "bg-primary/10 text-primary"
+                          : "bg-brand/10 text-brand"
                       }`}
                     >
                       {getNotificationIcon(notification.type)}
@@ -135,7 +112,7 @@ export default function NotificationDropdown() {
                               e.stopPropagation();
                               markAsRead(notification.id);
                             }}
-                            className="shrink-0 text-primary hover:text-primary/80"
+                            className="shrink-0 text-brand hover:text-brand/80"
                             title="Mark as read"
                           >
                             <Check className="h-3.5 w-3.5" />
@@ -145,7 +122,9 @@ export default function NotificationDropdown() {
                       <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
                         {notification.description}
                       </p>
-                      <span className="text-[10px] text-muted-foreground">{notification.time}</span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {new Date(notification.time).toLocaleString()}
+                      </span>
                     </div>
                   </div>
                 );
@@ -157,7 +136,7 @@ export default function NotificationDropdown() {
           <Link
             href="/notifications"
             onClick={() => setOpen(false)}
-            className="block w-full rounded-md px-3 py-2 text-center text-sm font-medium text-primary hover:bg-muted"
+            className="block w-full rounded-md px-3 py-2 text-center text-sm font-medium text-brand hover:bg-muted"
           >
             View all notifications
           </Link>

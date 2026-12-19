@@ -1,28 +1,10 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { withAuth } from "next-auth/middleware";
 
-const isProtectedRoute = createRouteMatcher([
-  "/home",
-  "/home(.*)",
-  "/org",
-  "/org(.*)",
-  "/setting",
-  "/notifications",
-  "/fund",
-]);
-
-export default clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) {
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.redirect(new URL("/login", req.url));
-    }
-  }
+export default withAuth({
+  pages: { signIn: "/login" },
+  callbacks: { authorized: ({ token }) => !!token?.email },
 });
 
 export const config = {
-  matcher: [
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    "/(api|trpc)(.*)",
-  ],
+  matcher: ["/home/:path*", "/org/:path*", "/setting", "/notifications", "/fund", "/my-tasks"],
 };

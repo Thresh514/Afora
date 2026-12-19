@@ -1,16 +1,15 @@
 "use client";
 
+import { getTaskComments } from "@/lib/client-queries";
+import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
 import { useState, useEffect, useMemo, useTransition } from "react";
-import { useUser } from "@clerk/nextjs";
-import { collection } from "firebase/firestore";
-import { useCollection } from "react-firebase-hooks/firestore";
-import { db } from "@/firebase";
+import { useUser } from "@/lib/auth-client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import SubmissionCard from "@/components/SubmissionCard";
 import { Separator } from "@/components/ui/separator";
 import { MessageSquare, Edit3, Target, CheckCircle2, Loader2 } from "lucide-react";
 import CommentBox from "@/components/CommentBox";
-import { Comment, Task } from "@/types/types";
+import { Task } from "@/types/types";
 import CommentView from "@/components/CommentView";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -18,9 +17,9 @@ import { toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { assignTask, completeTaskWithProgress, restartTaskProgress } from "@/actions/actions";
+import { assignTask, completeTaskWithProgress, restartTaskProgress } from "@/lib/client-actions";
 import { useRouter } from "next/navigation";
-import { useAnimations } from "@/contexts/AnimationContext";
+import { useAnimations } from "@/components/providers/AnimationContext";
 
 interface TaskMainContentProps {
   projId: string;
@@ -43,18 +42,16 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
   const [isModifying, setIsModifying] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
 
-  const [publicComments, publicCommentsLoading, publicCommentsError] = useCollection(
-    collection(db, "projects", projId, "stages", stageId, "tasks", taskId, "public")
+  const [publicComments, publicCommentsLoading, publicCommentsError] = useWorkspaceQuery(
+    `comments:${projId}:${stageId}:${taskId}`,
+    () => getTaskComments(projId, stageId, taskId)
   );
 
   const sortedPublicComments = useMemo(() => {
     if (!publicComments) return [];
-    return publicComments.docs
-      .map((doc) => ({
-        id: doc.id,
-        ...(doc.data() as Comment),
-      }))
-      .sort((a, b) => (a.time?.seconds || 0) - (b.time?.seconds || 0));
+    return publicComments
+      .map((comment) => ({ ...comment, id: comment.msgId }))
+      .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
   }, [publicComments]);
 
   // Initialize temp completion percentage
@@ -72,14 +69,13 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
     }
   }, [task]);
 
-  /** 与 Firestore 的 assignee/status 对齐；避免「未分配却显示 In Progress」的假矛盾 */
+  /** 与任务的 assignee/status 对齐；避免「未分配却显示 In Progress」的假矛盾 */
   const progressBadge = useMemo(() => {
     const done = isCompleted || task?.isCompleted;
     if (done) {
       return {
         label: "Completed" as const,
-        className:
-          "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300",
+        className: "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300",
         showCheck: true,
       };
     }
@@ -101,7 +97,7 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
       label: "In Progress" as const,
       className:
         completionPercentage[0] > 50
-          ? "bg-primary/15 text-primary"
+          ? "bg-brand/15 text-brand"
           : "bg-yellow-100 text-yellow-800 dark:bg-yellow-950/30 dark:text-yellow-200",
       showCheck: false,
     };
@@ -121,13 +117,12 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
           taskId,
           tempCompletionPercentage[0]
         );
+        if (!result.success) throw new Error(result.message);
         setCompletionPercentage(tempCompletionPercentage);
-        if (tempCompletionPercentage[0] === 100 && !isCompleted && result?.success) {
+        if (tempCompletionPercentage[0] === 100 && !isCompleted) {
           setIsCompleted(true);
           triggerRocket();
           toast.success("🎉 Task marked as complete!");
-        } else if (tempCompletionPercentage[0] === 100 && !isCompleted && !result?.success) {
-          toast.error("Failed to update progress");
         } else if (tempCompletionPercentage[0] === 100 && isCompleted) {
           toast.success("Task confirmed as complete!");
         } else if (tempCompletionPercentage[0] < 100 && isCompleted) {
@@ -136,11 +131,11 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
         } else {
           toast.success("Progress updated!");
         }
-      } catch {
-        toast.error("Failed to update progress");
+        setHasUnsavedChanges(false);
+        setIsModifying(false);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to update progress");
       }
-      setHasUnsavedChanges(false);
-      setIsModifying(false);
     } else {
       toast.info("This task is currently locked.");
     }
@@ -163,7 +158,7 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
           {/* Progress Section */}
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <Target className="h-5 w-5 text-[#6F61EF]" />
+              <Target className="h-5 w-5 text-brand" />
               <span>Task Progress</span>
 
               <div
@@ -177,7 +172,7 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
           <CardContent className="space-y-6">
             <div className="space-y-4">
               <div className="flex items-center space-x-2">
-                <div className="w-2 h-6 bg-gradient-to-b from-[#6F61EF] to-purple-600 rounded-full"></div>
+                <div className="w-2 h-6 bg-brand rounded-full"></div>
                 <h3 className="text-xl font-semibold text-foreground">Proof of Completion</h3>
               </div>
               <SubmissionCard
@@ -191,13 +186,13 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
             </div>
             <div className="flex justify-between items-center">
               <Label className="text-sm font-medium text-foreground">Completion</Label>
-              <span className="text-lg font-bold text-[#6F61EF]">{completionPercentage[0]}%</span>
+              <span className="text-lg font-bold text-brand">{completionPercentage[0]}%</span>
             </div>
 
             <Progress value={completionPercentage[0]} className="h-3" />
 
             {/* Progress controls - only for assigned user */}
-            {task?.assignee === user?.primaryEmailAddress?.emailAddress ? (
+            {task?.assignee === user?.email ? (
               <>
                 {!isModifying ? (
                   /* View Mode */
@@ -255,7 +250,7 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
                 ) : (
                   /* Edit Mode */
                   <div
-                    className={`space-y-3 rounded-lg border-2 p-4 ${
+                    className={`space-y-3 rounded-lg border p-4 ${
                       tempCompletionPercentage[0] === 100
                         ? "border-green-300/40 bg-green-500/12"
                         : "border-primary/35 bg-primary/12"
@@ -329,18 +324,13 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
               <div className="">
                 <Button
                   onClick={() => {
-                    if (!user?.primaryEmailAddress?.emailAddress) {
+                    if (!user?.email) {
                       toast.error("Please login first");
                       return;
                     }
                     startTransition(async () => {
                       try {
-                        const result = await assignTask(
-                          projId,
-                          stageId,
-                          taskId,
-                          user.primaryEmailAddress?.emailAddress || ""
-                        );
+                        const result = await assignTask(projId, stageId, taskId, user.email || "");
                         if (result.success) {
                           triggerConfetti();
                           toast.success("Task accepted!");
@@ -390,7 +380,7 @@ function TaskMainContent({ projId, stageId, taskId, task, taskLocked }: TaskMain
           <CardHeader className="pb-4 flex-shrink-0">
             <CardTitle className="text-xl font-semibold text-foreground flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <MessageSquare className="h-5 w-5 text-[#6F61EF]" />
+                <MessageSquare className="h-5 w-5 text-brand" />
                 <span>Comments</span>
                 <span className="text-sm font-normal text-muted-foreground">
                   ({sortedPublicComments.length})

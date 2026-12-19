@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useClerkAvatarMap } from "@/hooks/useClerkAvatarMap";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 import { Task, TaskPoolStats } from "@/types/types";
 import {
   Trophy,
@@ -17,7 +17,7 @@ import {
   UserMinus,
   Timer,
 } from "lucide-react";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@/lib/auth-client";
 import { toast } from "sonner";
 
 interface TaskPoolProps {
@@ -46,7 +46,7 @@ const TaskPool: React.FC<TaskPoolProps> = ({
     () => [...new Set(tasks.map((t) => t.assignee).filter((e): e is string => Boolean(e)))],
     [tasks]
   );
-  const { getUrl: assigneeClerkAvatarUrl } = useClerkAvatarMap(assigneeEmails);
+  const { getUrl: assigneeAvatarUrl } = useProfileAvatarMap(assigneeEmails);
 
   // Calculate task pool statistics
   useEffect(() => {
@@ -73,11 +73,11 @@ const TaskPool: React.FC<TaskPoolProps> = ({
   };
 
   const isUserAssigned = (task: Task): boolean => {
-    return task.assignee === user?.primaryEmailAddress?.toString();
+    return task.assignee === user?.email;
   };
 
   const handleAssignTask = async (taskId: string) => {
-    if (!user?.primaryEmailAddress) {
+    if (!user?.email) {
       toast.error("Please sign in to assign tasks");
       return;
     }
@@ -88,7 +88,7 @@ const TaskPool: React.FC<TaskPoolProps> = ({
         // Mock mode - just show success
         toast.success("Task assigned successfully! (Mock mode)");
       } else if (onTaskAssign) {
-        await onTaskAssign(taskId, user.primaryEmailAddress.toString());
+        await onTaskAssign(taskId, user.email);
         toast.success("Task assigned successfully!");
       }
     } catch (error) {
@@ -145,7 +145,7 @@ const TaskPool: React.FC<TaskPoolProps> = ({
         );
       case "completed":
         return (
-          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+          <Badge variant="outline" className="border-green-500/25 bg-green-500/10 text-green-800 dark:text-green-300">
             Completed
           </Badge>
         );
@@ -182,23 +182,23 @@ const TaskPool: React.FC<TaskPoolProps> = ({
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <div className="text-center">
-              <div className="text-2xl font-bold text-blue-600">{stats.totalTasks}</div>
+              <div className="text-2xl font-bold text-brand">{stats.totalTasks}</div>
               <div className="text-sm text-muted-foreground">Total Tasks</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-green-600">{stats.availableTasks}</div>
+              <div className="text-2xl font-bold text-green-700 dark:text-green-400">{stats.availableTasks}</div>
               <div className="text-sm text-muted-foreground">Available</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-yellow-600">{stats.assignedTasks}</div>
+              <div className="text-2xl font-bold text-yellow-700 dark:text-yellow-400">{stats.assignedTasks}</div>
               <div className="text-sm text-muted-foreground">Assigned</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-green-700">{stats.completedTasks}</div>
+              <div className="text-2xl font-bold text-green-700 dark:text-green-400">{stats.completedTasks}</div>
               <div className="text-sm text-muted-foreground">Completed</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-red-600">{stats.overdueTasks}</div>
+              <div className="text-2xl font-bold text-red-700 dark:text-red-400">{stats.overdueTasks}</div>
               <div className="text-sm text-muted-foreground">Overdue</div>
             </div>
           </div>
@@ -218,7 +218,7 @@ const TaskPool: React.FC<TaskPoolProps> = ({
       {/* Task List */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {tasks.map((task) => (
-          <Card key={task.id} className="transition-shadow hover:shadow-md h-fit">
+          <Card key={task.id} className="transition-colors h-fit">
             <CardContent className="p-4">
               <div className="flex flex-col h-full">
                 <div className="flex-1">
@@ -252,7 +252,7 @@ const TaskPool: React.FC<TaskPoolProps> = ({
                     <div className="flex items-center gap-2 mt-2">
                       <Avatar className="h-6 w-6 flex-shrink-0">
                         <AvatarImage
-                          src={assigneeClerkAvatarUrl(task.assignee) || undefined}
+                          src={assigneeAvatarUrl(task.assignee) || undefined}
                           alt=""
                           className="object-cover"
                         />

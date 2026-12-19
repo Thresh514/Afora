@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useState, useTransition } from "react";
 import { Button } from "./ui/button";
-import { removeProjectMember } from "@/actions/actions";
+import { removeProjectMember } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { UserMinus, AlertTriangle } from "lucide-react";
 
@@ -60,7 +60,7 @@ export default function RemoveProjectMemberDialog({
           <Button
             variant="outline"
             size="sm"
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
             <UserMinus className="h-4 w-4 mr-2" />
             Remove

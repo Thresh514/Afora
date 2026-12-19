@@ -40,3 +40,5 @@ service_key.json -->
 .vercel
 
 aiconfig.json
+
+/firebase-dumps/
