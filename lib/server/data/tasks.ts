@@ -21,24 +21,37 @@ export async function appendGeneratedStages(
   teamId: string,
   generated: { title: string; tasks: TaskFields[] }[]
 ) {
-  await getNeonDb().transaction(async (tx) => {
+  return getNeonDb().transaction(async (tx) => {
     await lockTeam(tx, teamId);
     const existing = await tx.query.stages.findMany({
       where: and(eq(stages.teamId, teamId), eq(stages.sourceMissing, false)),
     });
     let position = Math.max(-1, ...existing.map((s) => s.position ?? -1)) + 1;
+    const created: {
+      id: string;
+      title: string;
+      assigneeId: string | null;
+      stageId: string;
+    }[] = [];
     for (const stage of generated) {
       const [row] = await tx
         .insert(stages)
         .values({ teamId, title: stage.title, position: position++ })
         .returning();
-      if (stage.tasks.length)
-        await tx
+      if (stage.tasks.length) {
+        const inserted = await tx
           .insert(tasks)
-          .values(
-            stage.tasks.map((task, index) => ({ ...task, stageId: row.id, position: index }))
-          );
+          .values(stage.tasks.map((task, index) => ({ ...task, stageId: row.id, position: index })))
+          .returning({
+            id: tasks.id,
+            title: tasks.title,
+            assigneeId: tasks.assigneeId,
+            stageId: tasks.stageId,
+          });
+        created.push(...inserted);
+      }
     }
+    return created;
   });
 }
 export async function replaceStages(

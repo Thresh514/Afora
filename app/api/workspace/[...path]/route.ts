@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 type Route = [pattern: string, load: (ids: string[], search: URLSearchParams) => Promise<unknown>];
 const routes: Route[] = [
   ["me/groups", () => queries.getMyGroups()],
+  ["me/teams", () => queries.getMyTeams()],
   ["me/profile", () => queries.getMyProfile()],
   ["me/group-admin", () => queries.getIsGroupAdmin()],
   ["me/notifications", () => notifications.getMyNotifications()],

@@ -23,6 +23,9 @@ const getNotificationIcon = (type: Notification["type"]) => {
     case "star":
       return <Star className="h-4 w-4" />;
     case "system":
+    case "welcome":
+    case "assignment":
+    case "deadline":
       return <Bell className="h-4 w-4" />;
     default:
       return <Bell className="h-4 w-4" />;

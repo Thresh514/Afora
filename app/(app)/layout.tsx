@@ -1,6 +1,6 @@
 import { InitialUserProvider } from "@/lib/auth-client";
 import { WorkspaceHydration } from "@/lib/server/workspace-hydration";
-import { getMyGroups, getMyProfile } from "@/lib/server/services/queries";
+import { getMyGroups, getMyProfile, getMyTeams } from "@/lib/server/services/queries";
 import { getMyNotifications } from "@/lib/server/services/notifications";
 import { getAnimationPreference } from "@/lib/server/services/users";
 import { auth } from "@/lib/auth";
@@ -30,6 +30,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         session={session}
         queries={[
           [`my-groups:${session.user.email}`, getMyGroups],
+          [`my-teams:${session.user.email}`, getMyTeams],
           [`self:${session.user.email}`, getMyProfile],
           [`notifications:${session.user.email}`, getMyNotifications],
           ["preferences:animations", getAnimationPreference],

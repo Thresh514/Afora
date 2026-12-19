@@ -15,7 +15,7 @@ import InviteUserToOrganization from "./InviteUserToOrganization";
 import { useState, useCallback, useMemo } from "react";
 import { Users, FolderOpen, ArrowRight, Crown, Search, X } from "lucide-react";
 import { toast } from "sonner";
-import { removeProjectMember, updateProjectTeamSize, addProjectMember } from "@/lib/client-actions";
+import { removeProjectMember, addProjectMember } from "@/lib/client-actions";
 import Image from "next/image";
 import { useProfileAvatarMap, normalizeMemberEmail } from "@/hooks/useProfileAvatarMap";
 
@@ -146,21 +146,6 @@ const MemberList = ({
     },
     []
   );
-
-  const updateTeamSize = useCallback(async (projectId: string, newSize: number) => {
-    try {
-      const result = await updateProjectTeamSize(projectId, newSize);
-
-      if (result.success) {
-        toast.success("Team size updated successfully!");
-      } else {
-        toast.error(result.message || "Failed to update team size");
-      }
-    } catch (error) {
-      console.error("Error updating team size:", error);
-      toast.error("Failed to update team size");
-    }
-  }, []);
 
   const renderMemberCard = useCallback(
     (memberEmail: string, isAdmin: boolean, showActions: boolean = false, projectId?: string) => {
@@ -456,34 +441,9 @@ const MemberList = ({
                 <p className="text-sm text-muted-foreground">
                   {(selectedProjectData?.members.length || 0) +
                     (selectedProjectData?.admins?.length || 0)}{" "}
-                  team members
+                  / {selectedProjectData?.teamSize || 3} team members
                 </p>
               </div>
-              {userRole === "admin" && selectedProjectData && (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Team Size:</span>
-                  <Select
-                    value={selectedProjectData.teamSize.toString()}
-                    onValueChange={(value) => {
-                      const newSize = parseInt(value);
-                      if (!isNaN(newSize)) {
-                        updateTeamSize(selectedProject, newSize);
-                      }
-                    }}
-                  >
-                    <SelectTrigger className="w-20">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[2, 3, 4, 5, 6, 7, 8].map((size) => (
-                        <SelectItem key={size} value={size.toString()}>
-                          {size}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
             </div>
           ) : (
             <div>

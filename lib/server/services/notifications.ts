@@ -1,10 +1,77 @@
 import "server-only";
 import { requireUser } from "../authorization";
-import { listNotifications, readNotification } from "../data/notifications";
-import { isoTimestamp } from "../data/workspace";
-import { insertNotifications } from "@/lib/server/data/notifications";
-import { findUser } from "@/lib/server/data/workspace";
+import {
+  hasNotification,
+  insertNotifications,
+  listNotifications,
+  readNotification,
+} from "../data/notifications";
+import { findUser, isoTimestamp } from "../data/workspace";
 import type { Notification } from "@/types/notifications";
+import { plainNotificationText } from "@/lib/utils";
+
+export type NotificationInput = {
+  type: string;
+  title: string;
+  description: string;
+  link?: string;
+};
+
+export function personName(user: { displayName?: string | null; email?: string | null }) {
+  return user.displayName?.trim() || user.email || "A teammate";
+}
+export const orgLink = (groupId: string) => `/org/${groupId}`;
+export const teamLink = (groupId: string, teamId: string) => `/org/${groupId}/proj/${teamId}`;
+export const taskLink = (groupId: string, teamId: string, stageId: string, taskId: string) =>
+  `/org/${groupId}/proj/${teamId}/stage/${stageId}/task/${taskId}`;
+
+function rowsFor(userIds: string[], n: NotificationInput, exceptUserId?: string) {
+  return [...new Set(userIds.filter((id) => id && id !== exceptUserId))].map((userId) => ({
+    userId,
+    type: n.type,
+    title: n.title,
+    description: plainNotificationText(n.description),
+    link: n.link,
+    isRead: false,
+  }));
+}
+
+export async function notifyUsers(userIds: string[], n: NotificationInput, exceptUserId?: string) {
+  try {
+    const values = rowsFor(userIds, n, exceptUserId);
+    if (values.length) await insertNotifications(values);
+  } catch (error) {
+    console.error("Failed to send notifications", error);
+  }
+}
+export async function notifyUser(
+  userId: string | null | undefined,
+  n: NotificationInput,
+  exceptUserId?: string
+) {
+  if (!userId) return;
+  await notifyUsers([userId], n, exceptUserId);
+}
+export async function notifyEach(
+  items: { userId: string; notification: NotificationInput }[],
+  exceptUserId?: string
+) {
+  try {
+    const values = items.flatMap((item) => rowsFor([item.userId], item.notification, exceptUserId));
+    if (values.length) await insertNotifications(values);
+  } catch (error) {
+    console.error("Failed to send notifications", error);
+  }
+}
+export async function notifyOnce(userId: string, n: NotificationInput) {
+  try {
+    if (await hasNotification(userId, n.type, n.title, n.link)) return;
+    await insertNotifications(rowsFor([userId], n));
+  } catch (error) {
+    console.error("Failed to send notification", error);
+  }
+}
+
 export async function sendNotification(n: Notification, userEmail: string) {
   const user = await findUser(userEmail);
   if (!user) throw new Error("User not found");
@@ -42,7 +109,7 @@ export async function getMyNotifications() {
     id: n.id,
     type: n.type,
     title: n.title,
-    description: n.description,
+    description: plainNotificationText(n.description),
     link: n.link || undefined,
     time: isoTimestamp(n.createdAt),
     read: n.isRead,

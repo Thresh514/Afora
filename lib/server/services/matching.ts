@@ -15,11 +15,20 @@ export async function previewSmartAssignment(orgId: string, teamSize?: number) {
     const teamList = await getGroupTeamRows(a.group.id);
     const assigned = new Set<string>();
     const plans = [];
+    const teams = [];
     for (const team of teamList) {
       const existing = await teamPeople(team.id);
       existing.forEach((p) => assigned.add(p.user.id));
       const current = existing.flatMap((p) => (p.user.email ? [p.user.email] : []));
-      const spotsAvailable = Math.max(0, (team.teamSize || teamSize || 3) - current.length);
+      const capacity = team.teamSize || teamSize || 3;
+      const spotsAvailable = Math.max(0, capacity - existing.length);
+      teams.push({
+        projectId: team.id,
+        projectTitle: team.title,
+        capacity,
+        currentMembers: current,
+        otherMemberCount: existing.length - current.length,
+      });
       if (spotsAvailable) plans.push({ team, existing, current, spotsAvailable });
     }
     let remaining = people.filter(
@@ -45,7 +54,7 @@ export async function previewSmartAssignment(orgId: string, teamSize?: number) {
       if (!remaining.length) break;
       const size = Math.min(plan.spotsAvailable, remaining.length);
       let chosen: string[] = [];
-      let matchingReasoning = "AI matching completed";
+      let matchingReasoning = "Filled from available members; no AI feedback for this lineup.";
       let aiMatchingScore: number | null = null;
       try {
         const candidates = remaining.map(asText);
@@ -65,12 +74,15 @@ export async function previewSmartAssignment(orgId: string, teamSize?: number) {
               .filter((v): v is string => Boolean(v))
           ),
         ].slice(0, size);
-        if (typeof parsed.matching_score === "number") aiMatchingScore = parsed.matching_score;
-        if (typeof parsed.matching_reasoning === "string")
-          matchingReasoning = parsed.matching_reasoning;
+        if (chosen.length === size) {
+          const score = parsed.compatibility_score;
+          if (typeof score === "number" && Number.isFinite(score) && score >= 0 && score <= 100)
+            aiMatchingScore = score;
+          matchingReasoning =
+            typeof parsed.matching_reasoning === "string" ? parsed.matching_reasoning.trim() : "";
+        }
       } catch (error) {
         console.error("AI matching unavailable", error);
-        matchingReasoning = "Assigned from available members";
       }
       for (const p of remaining)
         if (chosen.length < size && p.user.email && !chosen.includes(p.user.email))
@@ -87,11 +99,13 @@ export async function previewSmartAssignment(orgId: string, teamSize?: number) {
       });
     }
     return {
+      teams,
       preview,
       totalUnassigned,
       totalProjectsNeedingMembers: plans.length,
       totalAssigned: totalUnassigned - remaining.length,
       remainingUnassigned: remaining.length,
+      remainingUnassignedMembers: remaining.flatMap((p) => (p.user.email ? [p.user.email] : [])),
       message: `Matched ${totalUnassigned - remaining.length} members`,
     };
   });

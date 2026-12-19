@@ -65,6 +65,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import TeamScoreCard from "@/components/TeamScoreCard";
 // import ProjOnboarding from "./ProjOnboarding"; // Commented out as not currently used
 import AddProjectMemberDialog from "./AddProjectMemberDialog";
+import TeamSizeSettings from "./TeamSizeSettings";
 import ChangeRoleDialog from "./ChangeRoleDialog";
 import RemoveMemberDialog from "./RemoveMemberDialog";
 import ProUpgradeDialog from "./ProUpgradeDialog";
@@ -884,6 +885,12 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
           </TabsContent>
 
           <TabsContent value="team-analytics" className="space-y-6">
+            <TeamSizeSettings
+              projId={projId}
+              teamSize={typeof proj?.teamSize === "number" ? proj.teamSize : 3}
+              memberCount={projectMembers.length}
+              canEdit={isAdmin}
+            />
             {/* Team Members Section */}
             <Card>
               <CardHeader>

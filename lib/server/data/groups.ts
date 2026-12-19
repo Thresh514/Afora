@@ -1,10 +1,11 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { getNeonDb } from "@/lib/neon/db";
 import {
   groups,
   groupMemberships,
   teams,
+  teamAssignments,
   teamCompatibilityScores,
 } from "@/database/postgres/drizzle-schema";
 import { removeTeam } from "./mutations";
@@ -57,4 +58,19 @@ export async function getMemberGroups(userId: string) {
     .from(groupMemberships)
     .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
     .where(eq(groupMemberships.userId, userId));
+}
+export async function getMemberTeams(userId: string) {
+  return getNeonDb()
+    .select({
+      teamId: teams.id,
+      title: teams.title,
+      groupId: groups.id,
+      groupTitle: groups.title,
+    })
+    .from(teamAssignments)
+    .innerJoin(groupMemberships, eq(teamAssignments.membershipId, groupMemberships.id))
+    .innerJoin(teams, eq(teamAssignments.teamId, teams.id))
+    .innerJoin(groups, eq(teams.groupId, groups.id))
+    .where(eq(groupMemberships.userId, userId))
+    .orderBy(asc(groups.title), asc(teams.title));
 }

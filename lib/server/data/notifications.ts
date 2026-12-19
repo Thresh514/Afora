@@ -19,3 +19,20 @@ export async function insertNotifications(values: (typeof notifications.$inferIn
   if (!values.length) return;
   return getNeonDb().insert(notifications).values(values);
 }
+export async function hasNotification(
+  userId: string,
+  type: string,
+  title: string,
+  link?: string | null
+) {
+  const row = await getNeonDb().query.notifications.findFirst({
+    where: and(
+      eq(notifications.userId, userId),
+      eq(notifications.type, type),
+      eq(notifications.title, title),
+      link ? eq(notifications.link, link) : undefined
+    ),
+    columns: { id: true },
+  });
+  return Boolean(row);
+}

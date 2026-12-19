@@ -6,5 +6,13 @@ export default withAuth({
 });
 
 export const config = {
-  matcher: ["/home/:path*", "/org/:path*", "/setting", "/notifications", "/fund", "/my-tasks"],
+  matcher: [
+    "/home/:path*",
+    "/org/:path*",
+    "/setting",
+    "/notifications",
+    "/fund",
+    "/my-tasks",
+    "/calendar",
+  ],
 };

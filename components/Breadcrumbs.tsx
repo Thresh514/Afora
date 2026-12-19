@@ -94,6 +94,15 @@ function Breadcrumbs() {
     });
   }
 
+  // Calendar
+  if (path === "/calendar") {
+    breadcrumbItems.push({
+      title: "Calendar",
+      href: "",
+      isActive: true,
+    });
+  }
+
   // Organization
   if (isOrgRoute && orgTitle) {
     breadcrumbItems.push({

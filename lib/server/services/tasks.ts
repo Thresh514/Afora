@@ -32,6 +32,8 @@ import {
   requireUser,
 } from "@/lib/server/authorization";
 import { perform, nonempty, deadlines, positivePoints, ensureUnlocked } from "./shared";
+import { plainNotificationText } from "@/lib/utils";
+import { notifyEach, notifyUser, personName, taskLink, teamLink } from "./notifications";
 
 export async function updateStagesTasks(projId: string, structure: GeneratedTasks) {
   return perform(async () => {
@@ -64,7 +66,33 @@ export async function updateStagesTasks(projId: string, structure: GeneratedTask
         };
       }),
     }));
-    await appendGeneratedStages(a.team.id, generated);
+    const created = await appendGeneratedStages(a.team.id, generated);
+    const assigned = new Map<string, typeof created>();
+    for (const task of created) {
+      if (!task.assigneeId || task.assigneeId === a.user.id) continue;
+      const list = assigned.get(task.assigneeId) || [];
+      list.push(task);
+      assigned.set(task.assigneeId, list);
+    }
+    await notifyEach(
+      [...assigned.entries()].map(([userId, tasksForUser]) => ({
+        userId,
+        notification:
+          tasksForUser.length === 1
+            ? {
+                type: "assignment",
+                title: "New task assigned",
+                description: `"${tasksForUser[0].title}" in ${a.team.title} was assigned to you.`,
+                link: taskLink(a.group.id, a.team.id, tasksForUser[0].stageId, tasksForUser[0].id),
+              }
+            : {
+                type: "assignment",
+                title: "New tasks assigned",
+                description: `You were assigned ${tasksForUser.length} tasks in ${a.team.title}.`,
+                link: teamLink(a.group.id, a.team.id),
+              },
+      }))
+    );
     return {};
   });
 }
@@ -130,18 +158,41 @@ export async function updateTask(
     assertTaskAssigneeOrAdmin(a, "Not authorized to edit task");
     if (progress !== undefined && progress !== a.task.progress)
       throw new Error("Update task progress using the progress action");
+    const nextDeadlines = deadlines(soft, hard);
     const changed = await patchTask(
       a.task.id,
       {
         title: nonempty(title, "Task title"),
         description,
-        ...deadlines(soft, hard),
+        ...nextDeadlines,
         ...(points !== undefined ? { points: positivePoints(points) } : {}),
         updatedAt: now(),
       },
       a.membership.role === "admin" ? {} : { assigneeId: a.user.id }
     );
     if (!changed) throw new Error("Task changed or was removed");
+    const softChanged = (a.task.softDeadline || null) !== nextDeadlines.softDeadline;
+    const hardChanged = (a.task.hardDeadline || null) !== nextDeadlines.hardDeadline;
+    if (a.task.assigneeId && (softChanged || hardChanged)) {
+      const parts = [
+        softChanged
+          ? `soft deadline ${a.task.softDeadline || "none"} → ${nextDeadlines.softDeadline || "none"}`
+          : "",
+        hardChanged
+          ? `hard deadline ${a.task.hardDeadline || "none"} → ${nextDeadlines.hardDeadline || "none"}`
+          : "",
+      ].filter(Boolean);
+      await notifyUser(
+        a.task.assigneeId,
+        {
+          type: "deadline",
+          title: "Task deadline updated",
+          description: `"${a.task.title}" in ${a.team.title}: ${parts.join("; ")}.`,
+          link: taskLink(a.group.id, a.team.id, a.stage.id, a.task.id),
+        },
+        a.user.id
+      );
+    }
     return {};
   });
 }
@@ -190,6 +241,16 @@ export async function assignTask(
       { status: "available", participant: { teamId: a.team.id, userId: target.user.id } }
     );
     if (!changed) throw new Error("Task is no longer available");
+    await notifyUser(
+      target.user.id,
+      {
+        type: "assignment",
+        title: "New task assigned",
+        description: `"${a.task.title}" in ${a.team.title} was assigned to you by ${personName(a.user)}.`,
+        link: taskLink(a.group.id, a.team.id, a.stage.id, a.task.id),
+      },
+      a.user.id
+    );
     return { message: "Task assigned successfully" };
   });
 }
@@ -268,6 +329,16 @@ export async function unassignTask(projId: string, stageId: string, taskId: stri
       }
     );
     if (!changed) throw new Error("Completed tasks cannot be unassigned");
+    await notifyUser(
+      a.task.assigneeId,
+      {
+        type: "assignment",
+        title: "Task unassigned",
+        description: `You are no longer assigned to "${a.task.title}" in ${a.team.title}.`,
+        link: taskLink(a.group.id, a.team.id, a.stage.id, a.task.id),
+      },
+      a.user.id
+    );
     return { message: "Task returned to pool" };
   });
 }
@@ -290,6 +361,7 @@ export async function reassignTask(projId: string, stageId: string, taskId: stri
     if (a.task.assigneeId === target.user.id && a.task.status !== "completed")
       return { message: "Task already assigned" };
     if (!a.task.assigneeId) throw new Error("Task is no longer assigned");
+    const previousAssigneeId = a.task.assigneeId;
     const changed = await patchTask(
       a.task.id,
       {
@@ -308,6 +380,27 @@ export async function reassignTask(projId: string, stageId: string, taskId: stri
       }
     );
     if (!changed) throw new Error("Task changed or completed");
+    const link = taskLink(a.group.id, a.team.id, a.stage.id, a.task.id);
+    await notifyUser(
+      target.user.id,
+      {
+        type: "assignment",
+        title: "New task assigned",
+        description: `"${a.task.title}" in ${a.team.title} was assigned to you by ${personName(a.user)}.`,
+        link,
+      },
+      a.user.id
+    );
+    await notifyUser(
+      previousAssigneeId,
+      {
+        type: "assignment",
+        title: "Task reassigned",
+        description: `"${a.task.title}" in ${a.team.title} was reassigned to someone else.`,
+        link,
+      },
+      a.user.id
+    );
     return { message: "Task reassigned" };
   });
 }
@@ -321,13 +414,28 @@ export async function postComment(
 ) {
   const a = await requireTask(projId, stageId, taskId);
   if (!isPublic) assertTaskAssigneeOrAdmin(a, "Private comment unavailable");
+  const text = nonempty(message, "Comment");
   await insertComment({
     taskId: a.task.id,
     authorId: a.user.id,
     visibility: isPublic ? "public" : "private",
-    message: nonempty(message, "Comment"),
+    message: text,
     postedAt: now(),
   });
+  if (isPublic && a.task.assigneeId) {
+    const plain = plainNotificationText(text);
+    const snippet = plain.length > 140 ? `${plain.slice(0, 137)}...` : plain;
+    await notifyUser(
+      a.task.assigneeId,
+      {
+        type: "message",
+        title: "New comment on your task",
+        description: `${personName(a.user)} commented on "${a.task.title}": ${snippet}`,
+        link: taskLink(a.group.id, a.team.id, a.stage.id, a.task.id),
+      },
+      a.user.id
+    );
+  }
   return { success: true };
 }
 

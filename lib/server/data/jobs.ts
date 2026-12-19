@@ -3,6 +3,35 @@ import { and, eq, inArray, isNotNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getNeonDb } from "@/lib/neon/db";
 import { jobRuns, stages, tasks, teams } from "@/database/postgres/drizzle-schema";
+export async function listDeadlineReminderTasks(today: string, tomorrow: string) {
+  return getNeonDb()
+    .select({
+      id: tasks.id,
+      title: tasks.title,
+      assigneeId: tasks.assigneeId,
+      teamId: stages.teamId,
+      stageId: stages.id,
+      groupId: teams.groupId,
+      teamTitle: teams.title,
+      softDeadline: tasks.softDeadline,
+      hardDeadline: tasks.hardDeadline,
+    })
+    .from(tasks)
+    .innerJoin(stages, eq(tasks.stageId, stages.id))
+    .innerJoin(teams, eq(stages.teamId, teams.id))
+    .where(
+      and(
+        eq(stages.sourceMissing, false),
+        isNotNull(tasks.assigneeId),
+        ne(tasks.status, "available"),
+        ne(tasks.status, "completed"),
+        or(
+          inArray(tasks.softDeadline, [today, tomorrow]),
+          inArray(tasks.hardDeadline, [today, tomorrow])
+        )
+      )
+    );
+}
 export async function reclaimOverdueTasks(
   executedBy: string,
   current: string,
@@ -20,6 +49,7 @@ export async function reclaimOverdueTasks(
         assigneeId: overdueTask.assigneeId,
         teamId: stages.teamId,
         stageId: stages.id,
+        groupId: teams.groupId,
         softDeadline: overdueTask.softDeadline,
       })
       .from(overdueTask)
@@ -66,6 +96,6 @@ export async function reclaimOverdueTasks(
         taskDetails: list,
       });
     }
-    return { success: true, tasksProcessed: list.length, executedAt: current };
+    return { success: true, tasksProcessed: list.length, executedAt: current, tasks: list };
   });
 }

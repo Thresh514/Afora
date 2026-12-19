@@ -1,5 +1,5 @@
 import "server-only";
-import { getMemberGroups, getUserMemberships } from "../data/groups";
+import { getMemberGroups, getMemberTeams, getUserMemberships } from "../data/groups";
 import { getUserOnboarding } from "../data/users";
 import { findUserById } from "../data/workspace";
 
@@ -35,6 +35,10 @@ export async function getMyGroups() {
     description: group.description,
     backgroundImage: fileUrl(group.backgroundObjectId) || group.backgroundUrl || "",
   }));
+}
+export async function getMyTeams() {
+  const actor = await requireUser();
+  return getMemberTeams(actor.id);
 }
 export async function getGroup(id: string) {
   return groupDto(await requireGroup(id));

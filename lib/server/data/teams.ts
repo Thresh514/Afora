@@ -1,7 +1,12 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { getNeonDb } from "@/lib/neon/db";
-import { teams, teamAssignments } from "@/database/postgres/drizzle-schema";
+import {
+  teams,
+  teamAssignments,
+  groupMemberships,
+  users,
+} from "@/database/postgres/drizzle-schema";
 import { addTeamAssignment, lockTeam, removeTeam, replaceTeamMembers } from "./mutations";
 
 export async function insertTeam(
@@ -44,13 +49,35 @@ export async function removeAssignment(teamId: string, groupId: string, membersh
 }
 export async function replaceAssignments(
   groupId: string,
-  updates: { teamId: string; membershipIds: string[] }[]
+  updates: { teamId: string; membershipIds: string[]; expectedMembershipIds?: string[] }[]
 ) {
   await getNeonDb().transaction(async (tx) => {
     for (const update of [...updates].sort((left, right) =>
       left.teamId.localeCompare(right.teamId)
-    ))
-      await replaceTeamMembers(tx, update.teamId, groupId, update.membershipIds);
+    )) {
+      let next = update.membershipIds;
+      if (update.expectedMembershipIds) {
+        await lockTeam(tx, update.teamId);
+        const team = await tx.query.teams.findFirst({ where: eq(teams.id, update.teamId) });
+        if (!team) throw new Error("Team not found. Run Smart Matching again.");
+        const existing = await tx
+          .select({ id: teamAssignments.membershipId, email: users.email })
+          .from(teamAssignments)
+          .innerJoin(groupMemberships, eq(groupMemberships.id, teamAssignments.membershipId))
+          .innerJoin(users, eq(users.id, groupMemberships.userId))
+          .where(eq(teamAssignments.teamId, update.teamId));
+        const visible = existing.filter((member) => member.email);
+        const expected = new Set(update.expectedMembershipIds);
+        if (visible.length !== expected.size || visible.some((member) => !expected.has(member.id)))
+          throw new Error(
+            `${team.title} changed. Run Smart Matching again to refresh the preview.`
+          );
+        next = [...next, ...existing.filter((member) => !member.email).map((member) => member.id)];
+        if (next.length > Math.max(team.teamSize || 3, existing.length))
+          throw new Error(`${team.title} is full.`);
+      }
+      await replaceTeamMembers(tx, update.teamId, groupId, next);
+    }
   });
 }
 export async function getGroupTeamRows(groupId: string) {
