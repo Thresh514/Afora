@@ -20,14 +20,14 @@ import {
 } from "@/components/ui/sidebar";
 
 const GROUP_DOT_COLORS = [
-  "#24466F",
-  "#0F766E",
-  "#B45309",
-  "#BE123C",
-  "#3F6212",
-  "#1D4ED8",
-  "#9A3412",
-  "#0E7490",
+  "#2563EB",
+  "#EA580C",
+  "#16A34A",
+  "#DC2626",
+  "#9333EA",
+  "#0891B2",
+  "#DB2777",
+  "#CA8A04",
 ];
 
 function GroupDot({
