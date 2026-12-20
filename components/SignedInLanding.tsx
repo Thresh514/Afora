@@ -36,7 +36,7 @@ function SignedInLanding() {
     email ? `my-groups:${email}` : null,
     getMyGroups
   );
-  const [taskResult] = useWorkspaceQuery(email ? "my-tasks:" : null, () =>
+  const [taskResult, tasksLoading] = useWorkspaceQuery(email ? "my-tasks:" : null, () =>
     getUserIncompleteTasks()
   );
   const upcomingTasks = useMemo(() => {
@@ -68,7 +68,7 @@ function SignedInLanding() {
           ? "Good afternoon"
           : "Good evening";
 
-  if (!user || orgsLoading) {
+  if (!user || orgsLoading || tasksLoading) {
     return (
       <div className="flex justify-center items-center min-h-screen">
         <LoadingSpinner />
@@ -89,7 +89,7 @@ function SignedInLanding() {
   const firstName = user.name?.trim().split(/\s+/)[0];
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
+    <div className="mx-auto min-h-screen w-full min-w-0 max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
       <header className="mb-8 sm:mb-12">
         <h1 className="font-app-display text-3xl leading-tight text-foreground sm:text-5xl">
           {greeting}
@@ -112,7 +112,7 @@ function SignedInLanding() {
           <NewOrgButton isOpen={isNewOrgOpen} setIsOpen={setIsNewOrgOpen} />
           <JoinOrgButton isOpen={isJoinOrgOpen} setIsOpen={setIsJoinOrgOpen} />
 
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-5">
+          <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-5">
             {orgs
               .filter((org) => org && org.orgId && typeof org.orgId === "string")
               .map((org) => (

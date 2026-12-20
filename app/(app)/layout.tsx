@@ -51,7 +51,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
             <div className="flex flex-1 overflow-hidden">
               <div className="flex h-full w-full">
                 <MySidebar />
-                <div className="flex flex-col overflow-hidden w-full">
+                <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                   <AppOnboarding />
                   <main className="flex-1 overflow-auto w-full bg-background">
                     <StoreProvider>{children}</StoreProvider>
