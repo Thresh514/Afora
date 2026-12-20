@@ -34,7 +34,7 @@ export default async function LoginPage({
   if ((await auth())?.user.email) redirect(destination);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-r from-afora/10 via-afora/5 to-afora/10 px-4 py-12">
+    <main className="afora-login flex min-h-screen flex-col items-center justify-center bg-gradient-to-r from-afora/10 via-afora/5 to-afora/10 px-4 py-12">
       <div className="flex w-full max-w-md flex-col gap-4">
         <Button
           asChild

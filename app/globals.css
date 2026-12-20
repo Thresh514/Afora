@@ -42,7 +42,7 @@
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
-  .dark {
+  .dark:not(:has(.afora-login)) {
     --afora: #7b70ff;
     --afora-hover: #948cff;
     --background: 228 28% 8%;
@@ -77,6 +77,12 @@
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 226 18% 23%;
     --sidebar-ring: 248 90% 76%;
+  }
+
+  /* Keep the login page and its portaled recovery dialog in light mode.
+     Override the inline color scheme set by next-themes without changing the saved theme. */
+  :root:has(.afora-login) {
+    color-scheme: light !important;
   }
 
   /* Apply the workspace palette at the document root so dialogs and menus
