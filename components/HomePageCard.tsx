@@ -1,4 +1,5 @@
 import { UserOrgData } from "@/types/types";
+import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { LogOut, Star, Trash2 } from "lucide-react";
@@ -99,9 +100,13 @@ function HomePageCard({ org }: HomePageCardProps) {
             <div className="relative h-44 overflow-hidden">
               {banner ? (
                 <>
-                  <div
-                    className="absolute inset-0 bg-cover bg-center"
-                    style={{ backgroundImage: `url(${banner})` }}
+                  <Image
+                    src={banner}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-cover"
+                    sizes="(max-width: 768px) 100vw, 33vw"
                   />
                   <div className="absolute inset-0 bg-black/35" />
                 </>

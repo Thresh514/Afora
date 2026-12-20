@@ -3,7 +3,7 @@ import { ensureUnlocked } from "./shared";
 import { listTaskAttachments, insertTaskAttachment } from "../data/files";
 import { updateGroup } from "../data/groups";
 import { requireDownloadableFile, assertTaskAssignee } from "../authorization";
-import { signedDownload } from "@/lib/neon/files";
+import { readStorageObjectBytes, signedDownload } from "@/lib/neon/files";
 import { createUploadUrl, newUploadKey, registerUpload, safeFilename } from "@/lib/neon/files";
 import { fileUrl } from "@/lib/server/data/workspace";
 import { requireGroup, requireTask } from "@/lib/server/authorization";
@@ -88,4 +88,18 @@ export async function finishGroupImageUpload(
 export async function getFileDownload(id: string) {
   const { object, filename } = await requireDownloadableFile(id);
   return signedDownload(object, filename);
+}
+
+export async function getServedFile(id: string) {
+  const { object, filename } = await requireDownloadableFile(id);
+  const contentType = object.contentType || "";
+  if (!filename && contentType.startsWith("image/")) {
+    return {
+      kind: "image" as const,
+      bytes: await readStorageObjectBytes(object),
+      contentType,
+      sha256: object.sha256,
+    };
+  }
+  return { kind: "redirect" as const, url: await signedDownload(object, filename) };
 }

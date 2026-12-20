@@ -79,6 +79,17 @@ export async function storeFile(key: string, bytes: Buffer, contentType: string)
     throw error;
   }
 }
+export async function readStorageObjectBytes(object: typeof storageObjects.$inferSelect) {
+  if (!object.destinationBucket || !object.destinationKey) throw new Error("File is unavailable");
+  const result = await getNeonStorage().send(
+    new GetObjectCommand({
+      Bucket: object.destinationBucket,
+      Key: object.destinationKey,
+    })
+  );
+  if (!result.Body) throw new Error("File is unavailable");
+  return Buffer.from(await result.Body.transformToByteArray());
+}
 export async function signedDownload(
   object: typeof storageObjects.$inferSelect,
   filename?: string

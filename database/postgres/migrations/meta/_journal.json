@@ -29,6 +29,13 @@
       "when": 1797790531996,
       "tag": "0003_charming_jackal",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797792491245,
+      "tag": "0004_account_recovery",
+      "breakpoints": true
     }
   ]
 }

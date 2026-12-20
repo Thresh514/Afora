@@ -171,8 +171,8 @@ const AppOnboarding = () => {
             <AlertDialogHeader>
               <AlertDialogTitle>Save your recovery code</AlertDialogTitle>
               <AlertDialogDescription>
-                Copy this code and store it somewhere safe. You may need it for account recovery. We
-                will not show it again.
+                Store this code somewhere safe. If you can’t sign in with Google, use it once
+                under “Unable to log in?” on the login page. We won’t show it again.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <div className="flex items-center gap-2 rounded-lg border bg-muted p-4">

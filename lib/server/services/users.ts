@@ -1,7 +1,7 @@
 import "server-only";
 import { getSharedUserIds, findUsersByEmail, saveOnboarding, updateUser } from "../data/users";
 import { getUserMemberships } from "../data/groups";
-import crypto from "node:crypto";
+import { createRecoveryCode, replaceRecoveryCode } from "../data/recovery";
 import { avatarUrl, now } from "@/lib/server/data/workspace";
 import { OnboardingPayload } from "@/types/types";
 
@@ -50,8 +50,7 @@ export async function setUserOnboardingSurvey(payload: OnboardingPayload) {
     const actor = await requireUser();
     if (!payload.phone?.trim() || !payload.softSkills?.length || !payload.targetIndustry?.length)
       throw new Error("Complete all required onboarding fields");
-    const securityCode = crypto.randomBytes(16).toString("hex").toUpperCase();
-    const codeHash = crypto.createHash("sha256").update(securityCode).digest("hex");
+    const { securityCode, record } = createRecoveryCode();
     const responses = [
       payload.softSkills.join(","),
       payload.targetIndustry.join(","),
@@ -72,10 +71,15 @@ export async function setUserOnboardingSurvey(payload: OnboardingPayload) {
         aspirations: payload.aspirations?.trim() || null,
         legacyResponses: responses,
       },
-      { codeHash, hashScheme: "sha256", issuedAt: now(), usedAt: null, revokedAt: null }
+      record
     );
     return { securityCode };
   });
+}
+
+export async function generateAccountRecoveryCode() {
+  const actor = await requireUser();
+  return replaceRecoveryCode(actor.id);
 }
 
 export async function getUserMatchingPreference() {

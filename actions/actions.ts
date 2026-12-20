@@ -57,6 +57,14 @@ export async function setUserOnboardingSurvey(
   return users.setUserOnboardingSurvey(...args);
 }
 
+export async function generateAccountRecoveryCode() {
+  try {
+    return await users.generateAccountRecoveryCode();
+  } catch {
+    return null;
+  }
+}
+
 export async function updateUserParticipationPreferences(
   ...args: Parameters<typeof users.updateUserParticipationPreferences>
 ) {

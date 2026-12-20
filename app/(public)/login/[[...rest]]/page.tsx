@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
+import RecoverySignIn from "@/components/RecoverySignIn";
 
 export default async function LoginPage({
   searchParams,
@@ -34,7 +35,7 @@ export default async function LoginPage({
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-r from-afora/10 via-afora/5 to-afora/10 px-4 py-12">
-      <div className="flex w-full max-w-sm flex-col gap-4">
+      <div className="flex w-full max-w-md flex-col gap-4">
         <Button
           asChild
           variant="ghost"
@@ -46,18 +47,20 @@ export default async function LoginPage({
             Back
           </Link>
         </Button>
-        <div className="rounded-2xl border border-border bg-card p-8 shadow-lg text-center space-y-6">
+        <div className="space-y-7 rounded-2xl border border-border bg-card px-6 py-8 text-center shadow-lg sm:p-10">
           <Image
             src="/logoFull.svg"
             alt="Afora"
-            width={130}
-            height={42}
+            width={148}
+            height={48}
             className="mx-auto"
             priority
           />
           <div className="space-y-2">
-            <h1 className="text-2xl font-semibold">Welcome to Afora</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
+              Welcome to Afora
+            </h1>
+            <p className="text-sm text-muted-foreground sm:text-base">
               Sign in or create an account to get started.
             </p>
           </div>
@@ -65,10 +68,15 @@ export default async function LoginPage({
             <p role="alert" className="text-sm text-destructive">
               {params.error === "AccessDenied"
                 ? "Please use a Google account with a verified email address."
-                : "Google sign-in failed. Please try again."}
+                : params.error === "CredentialsSignin" || params.error === "RecoveryUnavailable"
+                  ? "Account recovery failed. Please try again."
+                  : "Google sign-in failed. Please try again."}
             </p>
           )}
-          <GoogleSignInButton callbackUrl={destination} />
+          <div className="space-y-3">
+            <GoogleSignInButton callbackUrl={destination} />
+            <RecoverySignIn callbackUrl={destination} />
+          </div>
         </div>
       </div>
     </main>

@@ -14,7 +14,7 @@ export default function GoogleSignInButton({ callbackUrl }: { callbackUrl: strin
       <Button
         type="button"
         variant="outline"
-        className="w-full h-11 gap-3"
+        className="h-12 w-full gap-3"
         disabled={pending}
         onClick={async () => {
           setPending(true);

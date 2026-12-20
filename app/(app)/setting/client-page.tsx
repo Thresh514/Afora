@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { normalizePortfolioUrl } from "@/lib/portfolio-url";
+import RecoveryCodeSettings from "@/components/RecoveryCodeSettings";
 
 type ProfileInputs = {
   displayName: string;
@@ -767,6 +768,7 @@ function SettingPage() {
                   </section>
                 </CardContent>
               </Card>
+              <RecoveryCodeSettings />
             </TabsContent>
 
             <TabsContent value="preferences" className="mt-0 space-y-8 focus-visible:outline-none">

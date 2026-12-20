@@ -1,6 +1,7 @@
 import {
   pgSchema,
   unique,
+  uniqueIndex,
   check,
   uuid,
   text,
@@ -128,6 +129,11 @@ export const authRecoveryCodes = afora.table(
     issuedAt: timestamp("issued_at", { withTimezone: true, mode: "string" }),
     usedAt: timestamp("used_at", { withTimezone: true, mode: "string" }),
     revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "string" }),
+    failedAttempts: integer("failed_attempts").default(0).notNull(),
+    attemptWindowStartedAt: timestamp("attempt_window_started_at", {
+      withTimezone: true,
+      mode: "string",
+    }),
   },
   (table) => [
     foreignKey({
@@ -135,6 +141,9 @@ export const authRecoveryCodes = afora.table(
       foreignColumns: [users.id],
       name: "auth_recovery_codes_user_id_fkey",
     }),
+    uniqueIndex("auth_recovery_codes_sha256_idx")
+      .on(table.codeHash)
+      .where(sql`hash_scheme = 'sha256'`),
   ]
 );
 

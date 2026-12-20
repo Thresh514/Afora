@@ -176,6 +176,12 @@ Create a Web application OAuth client in Google Cloud Console. Add these authori
 
 Generate `NEXTAUTH_SECRET` with `openssl rand -base64 32` and set `NEXTAUTH_URL` to your deployment origin in production. Existing accounts are matched using their verified Google email address.
 
+### Account recovery
+
+Select **Unable to log in?** on `/login` to sign in to an existing account with a saved recovery code. Older 10-character codes also require the original account email. Codes are single-use; generate a replacement in **Settings → Profile → Account recovery** before signing out if you still can’t use Google.
+
+Apply the pending Drizzle migrations (`npm run db:migrate`) to the target database before deploying recovery support.
+
 ### Neon services
 
 The project is linked to Neon Postgres and the private `uploads` object storage bucket. Run `neon deploy` to reconcile `neon.ts` and pull the branch credentials into your local env file.

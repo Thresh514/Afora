@@ -85,7 +85,7 @@ erDiagram
 
 - 使用 UUID 主键。原始文档路径单独保留，重复运行清洗时生成相同 UUID。
 - 登录身份以 `auth_identities(provider, provider_subject)` 唯一定位。邮箱用于联系和旧数据匹配。Google 登录资料应经过验证后才建立身份关联，旧 Clerk ID 与新 Google Subject 分开保存。
-- Recovery Code 使用独立的 `auth_recovery_codes` 表保存哈希、哈希方案及签发、使用、撤销时间。13 个旧哈希以 `legacy_sha256` 标记，签发时间保持未知，后续接入实际账号恢复服务。
+- Recovery Code 使用独立的 `auth_recovery_codes` 表保存哈希、哈希方案及签发、使用、撤销时间。登录页可兑换单次恢复码，通过 NextAuth 为原账号创建会话。迁入的 `legacy_sha256` 恢复码还需原账号邮箱，每个账号每 15 分钟最多尝试 5 次。已登录用户可在设置中生成新码，替换原来的码。
 - 设置页的 `allow_matching`、`allow_task_assignment`、`allow_group_evaluation` 分别持久化。旧 Firestore 未保存后两个开关，按现有前端初始值 `true` 补齐。
 - `group_memberships.role` 是唯一的权限来源，支持 `admin` 和 `member`。同一 Group 内的 Team 管理权限来自 Group 管理员身份。`team_assignments` 的存在表示任务、协作及 AI 分析参与资格。`ProjectPage`、`ChangeRoleDialog`、成员管理等界面读取 Group 角色。Group 管理员可以管理 Team，只有实际分配到 Team 的成员才参与任务及 AI 分析。
 
