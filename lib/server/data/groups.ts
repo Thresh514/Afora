@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { getNeonDb } from "@/lib/neon/db";
 import {
   groups,
@@ -7,6 +7,8 @@ import {
   teams,
   teamAssignments,
   teamCompatibilityScores,
+  tasks,
+  stages,
 } from "@/database/postgres/drizzle-schema";
 import { removeTeam } from "./mutations";
 import { now } from "./workspace";
@@ -27,6 +29,36 @@ export async function deleteGroup(groupId: string) {
     await tx.delete(teamCompatibilityScores).where(eq(teamCompatibilityScores.groupId, groupId));
     await tx.delete(groupMemberships).where(eq(groupMemberships.groupId, groupId));
     await tx.delete(groups).where(eq(groups.id, groupId));
+  });
+}
+export async function deleteMembership(membershipId: string, groupId: string, userId: string) {
+  await getNeonDb().transaction(async (tx) => {
+    const groupTeams = await tx.query.teams.findMany({ where: eq(teams.groupId, groupId) });
+    const teamIds = groupTeams.map((team) => team.id);
+    if (teamIds.length) {
+      const groupStages = await tx.query.stages.findMany({
+        where: inArray(stages.teamId, teamIds),
+      });
+      const stageIds = groupStages.map((stage) => stage.id);
+      if (stageIds.length) {
+        await tx
+          .update(tasks)
+          .set({
+            assigneeId: null,
+            assignedAt: null,
+            status: "available",
+            progress: 0,
+            completedAt: null,
+          })
+          .where(and(inArray(tasks.stageId, stageIds), eq(tasks.assigneeId, userId)));
+      }
+      await tx
+        .delete(teamAssignments)
+        .where(
+          and(eq(teamAssignments.membershipId, membershipId), eq(teamAssignments.groupId, groupId))
+        );
+    }
+    await tx.delete(groupMemberships).where(eq(groupMemberships.id, membershipId));
   });
 }
 export async function insertMembership(groupId: string, userId: string, role: "admin" | "member") {

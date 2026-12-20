@@ -12,6 +12,8 @@ function mutation<A extends unknown[], R>(action: (...args: A) => Promise<R>) {
 }
 export const createNewOrganization = mutation(server.createNewOrganization);
 export const deleteOrg = mutation(server.deleteOrg);
+export const leaveGroup = mutation(server.leaveGroup);
+export const setGroupStarred = mutation(server.setGroupStarred);
 export const inviteUserToOrg = mutation(server.inviteUserToOrg);
 export const setUserOnboardingSurvey = mutation(server.setUserOnboardingSurvey);
 export const setProjOnboardingSurvey = mutation(server.setProjOnboardingSurvey);

@@ -34,6 +34,7 @@ export async function getMyGroups() {
     title: group.title,
     description: group.description,
     backgroundImage: fileUrl(group.backgroundObjectId) || group.backgroundUrl || "",
+    starred: Boolean(membership.starred),
   }));
 }
 export async function getMyTeams() {

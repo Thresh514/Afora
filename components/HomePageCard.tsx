@@ -1,7 +1,7 @@
 import { UserOrgData } from "@/types/types";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Copy, Eye, EyeOff, Trash2 } from "lucide-react";
+import { LogOut, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -16,24 +16,29 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { deleteOrg } from "@/lib/client-actions";
+import { deleteOrg, leaveGroup, setGroupStarred } from "@/lib/client-actions";
 import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
+import type { MouseEvent } from "react";
 
 interface HomePageCardProps {
-  org: UserOrgData & { title: string; description: string };
+  org: UserOrgData & { title: string; description: string; backgroundImage?: string };
 }
 
 function HomePageCard({ org }: HomePageCardProps) {
-  const [showAccessCode, setShowAccessCode] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isActionDialogOpen, setIsActionDialogOpen] = useState(false);
   const [orgNameInput, setOrgNameInput] = useState("");
   const [isPending, startTransition] = useTransition();
+  const [isStarring, setIsStarring] = useState(false);
   const router = useRouter();
   if (!org?.orgId) return null;
 
   const basePath = `/org/${org.orgId}`;
   const orgName = org.title || "";
+  const isAdmin = org.role === "admin";
   const canDelete = orgNameInput.trim() === orgName.trim();
+  const starred = Boolean(org.starred);
+  const banner = org.backgroundImage || "";
 
   const handleDelete = async () => {
     if (!canDelete || !org.orgId) return;
@@ -42,97 +47,115 @@ function HomePageCard({ org }: HomePageCardProps) {
       const { success } = await deleteOrg(org.orgId);
 
       if (success) {
-        toast.success("Organization deleted successfully");
-        setIsDeleteDialogOpen(false);
+        toast.success("Group deleted successfully");
+        setIsActionDialogOpen(false);
         setOrgNameInput("");
         router.refresh();
       } else {
-        toast.error("Failed to delete organization");
+        toast.error("Failed to delete group");
       }
     });
   };
 
+  const handleLeave = async () => {
+    if (!org.orgId) return;
+
+    startTransition(async () => {
+      const { success, message } = await leaveGroup(org.orgId);
+
+      if (success) {
+        toast.success("You left the group");
+        setIsActionDialogOpen(false);
+        router.refresh();
+      } else {
+        toast.error(message || "Failed to leave group");
+      }
+    });
+  };
+
+  const handleStar = async (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!org.orgId || isStarring) return;
+    setIsStarring(true);
+    try {
+      const result = await setGroupStarred(org.orgId, !starred);
+      if (!result.success) {
+        toast.error(result.message || "Failed to update star");
+      }
+    } catch (error) {
+      console.error("Error updating group star:", error);
+      toast.error("Failed to update star");
+    } finally {
+      setIsStarring(false);
+    }
+  };
+
   return (
-    <div className="w-96">
-      <div className="relative flex flex-col rounded-2xl overflow-hidden border border-border bg-card group">
+    <div className="w-full min-w-0">
+      <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card">
         <Link href={basePath} className="block flex-1">
-          <div className="flex flex-col h-96">
-            {/* Header Section */}
-            <div className="relative">
-              <div className="absolute inset-0 border-b border-border bg-muted" />
-              <div className="absolute inset-0 bg-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-              <div className="relative py-8 px-6">
-                <h1
+          <div className="flex flex-col">
+            <div className="relative h-44 overflow-hidden">
+              {banner ? (
+                <>
+                  <div
+                    className="absolute inset-0 bg-cover bg-center"
+                    style={{ backgroundImage: `url(${banner})` }}
+                  />
+                  <div className="absolute inset-0 bg-black/35" />
+                </>
+              ) : (
+                <div className="absolute inset-0 bg-muted" />
+              )}
+              <div className="relative flex h-full items-end px-6 pb-5 pt-12">
+                <h3
                   title={org.title}
-                  className="font-app-display text-3xl text-foreground truncate"
+                  className={cn(
+                    "font-app-display truncate text-3xl",
+                    banner ? "text-white" : "text-foreground"
+                  )}
                 >
                   {org.title}
-                </h1>
+                </h3>
               </div>
             </div>
 
-            {/* Content Section */}
-            <div className="flex-1 bg-card p-6">
-              <div className="space-y-6">
-                {/* Description */}
-                <div className="border-t border-border/70 pt-4">
-                  <h2 className="text-md text-foreground mb-2">Description:</h2>
-                  <p
-                    title={org.description}
-                    className="text-sm text-muted-foreground leading-relaxed line-clamp-3"
-                  >
-                    {org.description}
-                  </p>
-                </div>
-
-                {/* Access Code */}
-                <div className="border-t border-border/70 pt-4 space-y-3">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                    Access Code
-                  </div>
-                  <div className="flex items-center gap-2 bg-muted/50 p-2 rounded-lg">
-                    <code className="text-sm font-mono font-medium text-foreground select-all flex-1">
-                      {showAccessCode ? org.orgId : "••••••••"}
-                    </code>
-                    <button
-                      type="button"
-                      className="focus:outline-none hover:bg-muted p-1.5 rounded-md transition-colors"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setShowAccessCode((v) => !v);
-                      }}
-                      title={showAccessCode ? "Hide" : "Show"}
-                    >
-                      {showAccessCode ? (
-                        <EyeOff className="w-4 h-4 text-muted-foreground dark:text-muted-foreground" />
-                      ) : (
-                        <Eye className="w-4 h-4 text-muted-foreground dark:text-muted-foreground" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className="focus:outline-none hover:bg-muted p-1.5 rounded-md transition-colors"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigator.clipboard.writeText(org.orgId);
-                        toast.success("Access code copied to clipboard!");
-                      }}
-                    >
-                      <Copy className="w-4 h-4 text-muted-foreground dark:text-muted-foreground" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+            <div className="bg-card px-6 pb-14 pt-4">
+              {org.description ? (
+                <p
+                  title={org.description}
+                  className="line-clamp-2 text-sm leading-relaxed text-muted-foreground"
+                >
+                  {org.description}
+                </p>
+              ) : null}
             </div>
           </div>
         </Link>
 
-        {/* Delete Icon Button - Bottom Right */}
+        <button
+          type="button"
+          className={cn(
+            "absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border transition-colors",
+            banner
+              ? "border-white/30 bg-black/25 text-white hover:bg-black/40"
+              : "border-border bg-card/90 text-muted-foreground hover:bg-accent hover:text-foreground",
+            starred && "border-amber-300/70 bg-amber-400/90 text-amber-950 hover:bg-amber-400"
+          )}
+          onClick={handleStar}
+          disabled={isStarring}
+          title={starred ? "Unstar group" : "Star group"}
+          aria-pressed={starred}
+        >
+          <Star className={cn("h-4 w-4", starred && "fill-current")} />
+        </button>
+
         <div className="absolute bottom-4 right-4 z-10">
           <Dialog
-            open={isDeleteDialogOpen}
+            open={isActionDialogOpen}
             onOpenChange={(open) => {
-              setIsDeleteDialogOpen(open);
+              setIsActionDialogOpen(open);
               if (!open) {
                 setOrgNameInput("");
               }
@@ -146,45 +169,54 @@ function HomePageCard({ org }: HomePageCardProps) {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  setIsDeleteDialogOpen(true);
+                  setIsActionDialogOpen(true);
                 }}
-                title="Delete Organization"
+                title={isAdmin ? "Delete group" : "Exit group"}
               >
-                <Trash2 className="w-5 h-5" />
+                {isAdmin ? <Trash2 className="w-5 h-5" /> : <LogOut className="w-5 h-5" />}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Confirm Delete Organization</DialogTitle>
+                <DialogTitle>{isAdmin ? "Delete group" : "Exit group"}</DialogTitle>
                 <DialogDescription>
-                  This action will permanently delete this organization and all its contents,
-                  removing all members. This action cannot be undone.
+                  {isAdmin
+                    ? "This will permanently delete this group and all its contents, removing all members. This action cannot be undone."
+                    : `You will leave ${orgName} and lose access to its teams.`}
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="org-name">
-                    Please type the organization name{" "}
-                    <span className="font-semibold text-destructive">{orgName}</span> to confirm
-                    deletion:
-                  </Label>
-                  <Input
-                    id="org-name"
-                    value={orgNameInput}
-                    onChange={(e) => setOrgNameInput(e.target.value)}
-                    placeholder="Enter organization name"
-                    disabled={isPending}
-                  />
+              {isAdmin ? (
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="org-name">
+                      Please type the group name{" "}
+                      <span className="font-semibold text-destructive">{orgName}</span> to confirm
+                      deletion:
+                    </Label>
+                    <Input
+                      id="org-name"
+                      value={orgNameInput}
+                      onChange={(e) => setOrgNameInput(e.target.value)}
+                      placeholder="Enter group name"
+                      disabled={isPending}
+                    />
+                  </div>
                 </div>
-              </div>
-              <DialogFooter className="sm:justify-end gap-2">
+              ) : null}
+              <DialogFooter className="gap-2 sm:justify-end">
                 <Button
                   type="button"
                   variant="destructive"
-                  onClick={handleDelete}
-                  disabled={!canDelete || isPending}
+                  onClick={isAdmin ? handleDelete : handleLeave}
+                  disabled={isPending || (isAdmin && !canDelete)}
                 >
-                  {isPending ? "Deleting..." : "Delete"}
+                  {isPending
+                    ? isAdmin
+                      ? "Deleting..."
+                      : "Leaving..."
+                    : isAdmin
+                      ? "Delete"
+                      : "Exit"}
                 </Button>
                 <DialogClose asChild>
                   <Button type="button" variant="secondary">

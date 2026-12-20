@@ -1,0 +1,1 @@
+ALTER TABLE "afora"."group_memberships" ADD COLUMN "starred" boolean DEFAULT false NOT NULL;

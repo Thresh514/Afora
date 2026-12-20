@@ -72,6 +72,8 @@ export interface UserOrgData {
   email?: string;
   orgTitle?: string;
   projOnboardingSurveyResponse?: string[];
+  starred?: boolean;
+  backgroundImage?: string;
 }
 
 // App onboarding input

@@ -1,11 +1,11 @@
 "use client";
 
-import { getMyGroups } from "@/lib/client-queries";
+import { getMyGroups, getUserIncompleteTasks } from "@/lib/client-queries";
 import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
-import { Plus, Search } from "lucide-react";
-import React, { useState } from "react";
+import { Plus } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useUser } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import HomePageCard from "./HomePageCard";
 import LoadingSpinner from "./LoadingSpinner";
 import NewOrgButton from "./NewOrgButton";
@@ -17,33 +17,56 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
-import WorkspaceLogo from "./WorkspaceLogo";
+import type { UserTaskWithContext } from "@/types/types";
+
+function taskDeadline(task: UserTaskWithContext) {
+  return task.hard_deadline || task.soft_deadline || "";
+}
+
+function formatDeadline(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
 
 function SignedInLanding() {
-  const router = useRouter();
   const { user } = useUser();
   const email = user?.email || "";
   const [groupRows, orgsLoading, orgsError] = useWorkspaceQuery(
     email ? `my-groups:${email}` : null,
     getMyGroups
   );
-  const orgs = groupRows || [];
+  const [taskResult] = useWorkspaceQuery(email ? "my-tasks:" : null, () =>
+    getUserIncompleteTasks()
+  );
+  const upcomingTasks = useMemo(() => {
+    const tasks = taskResult?.success ? taskResult.tasks || [] : [];
+    return tasks
+      .filter((task) => Boolean(taskDeadline(task)))
+      .sort((left, right) => taskDeadline(left).localeCompare(taskDeadline(right)))
+      .slice(0, 4);
+  }, [taskResult]);
+  const orgs = useMemo(() => {
+    return [...(groupRows || [])].sort((left, right) => {
+      const starDiff = Number(Boolean(right.starred)) - Number(Boolean(left.starred));
+      if (starDiff !== 0) return starDiff;
+      return (left.title || "").localeCompare(right.title || "");
+    });
+  }, [groupRows]);
 
   const [isNewOrgOpen, setIsNewOrgOpen] = useState(false);
   const [isJoinOrgOpen, setIsJoinOrgOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [searchKeyword, setSearchKeyword] = useState("");
 
-  // Get greeting based on time of day
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 6) return "Good night";
-    if (hour < 12) return "Good morning";
-    if (hour < 14) return "Good afternoon";
-    if (hour < 18) return "Good afternoon";
-    return "Good evening";
-  };
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 6
+      ? "Good night"
+      : hour < 12
+        ? "Good morning"
+        : hour < 18
+          ? "Good afternoon"
+          : "Good evening";
 
   if (!user || orgsLoading) {
     return (
@@ -63,75 +86,49 @@ function SignedInLanding() {
     );
   }
 
+  const firstName = user.name?.trim().split(/\s+/)[0];
+
   return (
-    <div className="min-h-screen w-full max-w-[90rem] mx-auto px-3">
-      {/* Nido Scout-style Banner */}
-      <div className="relative pt-8 pb-12">
-        <div className="w-full">
-          <div className="rounded-xl border border-border bg-card/80 p-6 md:p-8">
-            <div className="flex flex-col gap-6">
-              <div>
-                <h2 className="text-xl text-muted-foreground mb-1">
-                  {getGreeting()}, {user.name.split(/\s+/)[0] || user.email}
-                </h2>
-                <p className="text-muted-foreground text-sm">
-                  {orgs.length > 0
-                    ? `You've joined ${orgs.length} group${orgs.length > 1 ? "s" : ""}`
-                    : "Start by creating or joining a group"}
-                </p>
-              </div>
-              <div>
-                <h3 className="font-app-display text-2xl text-foreground mb-4">
-                  Search your tasks
-                </h3>
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      type="text"
-                      placeholder="Search tasks by keyword..."
-                      value={searchKeyword}
-                      onChange={(e) => setSearchKeyword(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          router.push(`/my-tasks?q=${encodeURIComponent(searchKeyword.trim())}`);
-                        }
-                      }}
-                      className="pl-10 bg-card border-border"
-                    />
-                  </div>
-                  <Button
-                    onClick={() =>
-                      router.push(`/my-tasks?q=${encodeURIComponent(searchKeyword.trim())}`)
-                    }
-                    className="shrink-0"
-                  >
-                    Search
-                  </Button>
-                </div>
-              </div>
-            </div>
+    <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
+      <header className="mb-8 sm:mb-12">
+        <h1 className="font-app-display text-3xl leading-tight text-foreground sm:text-5xl">
+          {greeting}
+          {firstName ? `, ${firstName}` : ""}
+        </h1>
+      </header>
+
+      <div
+        className={`grid items-start gap-x-8 gap-y-10 ${
+          upcomingTasks.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_minmax(15rem,27%)]" : ""
+        }`}
+      >
+        <section className="min-w-0" aria-labelledby="home-groups-title">
+          <div className="mb-4 flex min-h-10 items-center">
+            <h2 id="home-groups-title" className="font-app-display text-2xl text-foreground">
+              My Groups
+            </h2>
           </div>
-        </div>
-      </div>
 
-      {/* Main Content */}
-      <div className="w-full pb-12">
-        <div className="flex justify-between items-center mb-8">
-          <h2 className="font-app-display text-2xl text-foreground">My Groups</h2>
+          <NewOrgButton isOpen={isNewOrgOpen} setIsOpen={setIsNewOrgOpen} />
+          <JoinOrgButton isOpen={isJoinOrgOpen} setIsOpen={setIsJoinOrgOpen} />
 
-          {/* Organization Actions */}
-          <div className="relative">
-            <NewOrgButton isOpen={isNewOrgOpen} setIsOpen={setIsNewOrgOpen} />
-            <JoinOrgButton isOpen={isJoinOrgOpen} setIsOpen={setIsJoinOrgOpen} />
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-5">
+            {orgs
+              .filter((org) => org && org.orgId && typeof org.orgId === "string")
+              .map((org) => (
+                <HomePageCard key={org.orgId} org={org} />
+              ))}
             <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-brand transition-all duration-300 hover:bg-accent">
-                  <Plus className="w-5 h-5" />
-                  <span>New Group</span>
+                <button
+                  type="button"
+                  aria-label="Add a group"
+                  className="flex min-h-[17.5rem] w-full items-center justify-center rounded-2xl border border-dashed border-border bg-transparent text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted/50 hover:text-foreground"
+                >
+                  <Plus className="h-8 w-8" aria-hidden />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuContent align="center" className="w-48">
                 <DropdownMenuItem>
                   <Button
                     className="w-full"
@@ -157,35 +154,46 @@ function SignedInLanding() {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        </div>
+        </section>
 
-        {orgs.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {orgs
-              .filter((org) => org && org.orgId && typeof org.orgId === "string")
-              .map((org) => (
-                <React.Fragment key={org.orgId}>
-                  <HomePageCard org={org} />
-                </React.Fragment>
-              ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-border/70 bg-card/60 px-4 py-16 backdrop-blur-sm">
-            <WorkspaceLogo width={96} height={96} className="mb-6 opacity-80" />
-            <h2 className="font-app-display text-2xl text-foreground mb-3">
-              Create Your First Group
-            </h2>
-            <p className="text-muted-foreground mb-8 text-center max-w-md">
-              Create a group, invite team members, and start your collaboration journey
-            </p>
-            <button
-              className="flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-primary-foreground transition-all duration-300 hover:bg-primary/90"
-              onClick={() => setIsNewOrgOpen(true)}
-            >
-              <Plus className="w-5 h-5" />
-              <span>New Group</span>
-            </button>
-          </div>
+        {upcomingTasks.length > 0 && (
+          <aside className="min-w-0" aria-labelledby="home-upcoming-title">
+            <div className="mb-4 flex min-h-10 items-center">
+              <h2 id="home-upcoming-title" className="font-app-display text-2xl text-foreground">
+                Coming up
+              </h2>
+            </div>
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+              {upcomingTasks.map((task) => {
+                const deadline = taskDeadline(task);
+                const overdue = Date.parse(deadline) < Date.now();
+                return (
+                  <li key={`${task.orgId}-${task.projId}-${task.stageId}-${task.id}`}>
+                    <Link
+                      href={`/org/${task.orgId}/proj/${task.projId}/stage/${task.stageId}/task/${task.id}`}
+                      className="flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted focus-visible:bg-muted"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-foreground">{task.title}</p>
+                        {task.projectTitle ? (
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {task.projectTitle}
+                          </p>
+                        ) : null}
+                      </div>
+                      <span
+                        className={`shrink-0 text-xs leading-5 tabular-nums ${
+                          overdue ? "text-red-700 dark:text-red-400" : "text-muted-foreground"
+                        }`}
+                      >
+                        {formatDeadline(deadline)}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
         )}
       </div>
     </div>

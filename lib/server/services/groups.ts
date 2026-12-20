@@ -5,6 +5,7 @@ import {
   insertMembership,
   updateMembership,
   updateGroup,
+  deleteMembership,
 } from "../data/groups";
 import { findGroupMembership } from "../data/workspace";
 import axios from "axios";
@@ -31,9 +32,40 @@ export async function deleteOrg(orgId: string) {
       members.map((p) => p.user.id),
       {
         type: "follow",
-        title: "Organization deleted",
+        title: "Group deleted",
         description: `${a.group.title} was deleted.`,
         link: "/home",
+      },
+      a.user.id
+    );
+    return {};
+  });
+}
+
+export async function setGroupStarred(orgId: string, starred: boolean) {
+  return perform(async () => {
+    const a = await requireGroup(orgId);
+    await updateMembership(a.membership.id, { starred: Boolean(starred) });
+    return { starred: Boolean(starred) };
+  });
+}
+
+export async function leaveGroup(orgId: string) {
+  return perform(async () => {
+    const a = await requireGroup(orgId);
+    if (a.membership.role === "admin")
+      throw new Error(
+        "Group admins cannot exit the group. Delete the group or transfer admin first."
+      );
+    await deleteMembership(a.membership.id, a.group.id, a.user.id);
+    const remaining = await groupPeople(a.group.id);
+    await notifyUsers(
+      remaining.map((p) => p.user.id),
+      {
+        type: "follow",
+        title: "Member left",
+        description: `${personName(a.user)} left ${a.group.title}.`,
+        link: orgLink(a.group.id),
       },
       a.user.id
     );

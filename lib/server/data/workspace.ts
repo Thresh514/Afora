@@ -143,6 +143,7 @@ export function membershipDto(
     membershipId: membership.id,
     orgTitle: group.title,
     role: membership.role,
+    starred: Boolean(membership.starred),
     userId: membership.userId,
     email,
     createdAt: membership.joinedAt ? isoTimestamp(membership.joinedAt) : "",

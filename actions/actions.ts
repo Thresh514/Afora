@@ -23,6 +23,14 @@ export async function deleteOrg(...args: Parameters<typeof groups.deleteOrg>) {
   return groups.deleteOrg(...args);
 }
 
+export async function leaveGroup(...args: Parameters<typeof groups.leaveGroup>) {
+  return groups.leaveGroup(...args);
+}
+
+export async function setGroupStarred(...args: Parameters<typeof groups.setGroupStarred>) {
+  return groups.setGroupStarred(...args);
+}
+
 export async function inviteUserToOrg(...args: Parameters<typeof groups.inviteUserToOrg>) {
   return groups.inviteUserToOrg(...args);
 }

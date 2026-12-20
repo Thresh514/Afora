@@ -23,18 +23,18 @@ function Header() {
 
   return (
     <header className="top-0 left-0 right-0 z-10 border-b border-border bg-card">
-      <div className="flex items-center justify-between m-1 mx-4">
+      <div className="flex items-center justify-between m-1 mx-6">
         <div className="flex items-center text-foreground text-2xl pr-2 -mx-2">
           <SidebarTrigger className="text-foreground text-4xl" />
         </div>
         <div className="flex items-center justify-between flex-1">
-          <h1 className="text-2xl font-bold text-foreground">
+          <h1 className="ml-3 text-2xl font-bold text-foreground">
             <Link href="/home">
               <WorkspaceLogo width={150} height={50} />
             </Link>
           </h1>
           <Breadcrumbs />
-          <div className="flex gap-2 items-center text-foreground">
+          <div className="flex gap-3.5 items-center text-foreground">
             <ThemeToggle />
             {user && (
               <>

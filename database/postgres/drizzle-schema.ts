@@ -210,6 +210,7 @@ export const groupMemberships = afora.table(
     groupId: uuid("group_id").notNull(),
     userId: uuid("user_id").notNull(),
     role: text().$type<"admin" | "member">().notNull(),
+    starred: boolean().default(false).notNull(),
     joinedAt: timestamp("joined_at", { withTimezone: true, mode: "string" }),
     hardSkills: text("hard_skills"),
     communicationStyle: text("communication_style"),
