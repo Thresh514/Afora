@@ -102,6 +102,14 @@ export async function searchPexelsImages(query: string) {
   });
 }
 
+export async function setAllowMemberTeamCreation(orgId: string, allowed: boolean) {
+  return perform(async () => {
+    const a = await requireGroup(orgId, true);
+    await updateGroup(a.group.id, { allowMemberTeamCreation: Boolean(allowed) });
+    return { allowMemberTeamCreation: Boolean(allowed) };
+  });
+}
+
 export async function setBgImage(orgId: string, imageUrl: string) {
   return perform(async () => {
     const a = await requireGroup(orgId, true);

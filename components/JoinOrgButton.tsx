@@ -58,7 +58,7 @@ function JoinOrgButton({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Join a Group</DialogTitle> {/* Updated title */}
-          <DialogDescription>Enter the access code</DialogDescription>
+          <DialogDescription className="sr-only">Join a Group</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 py-4">

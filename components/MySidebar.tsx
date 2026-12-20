@@ -2,7 +2,7 @@
 
 import { getMyGroups, getMyTeams } from "@/lib/client-queries";
 import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
-import { Settings, Mail, Calendar, Home, ListTodo } from "lucide-react";
+import { Settings, Mail, Calendar, Home, ListTodo, Heart } from "lucide-react";
 import { useUser } from "@/lib/auth-client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -277,6 +277,14 @@ export function SidebarNav({
 
           <SidebarFooterGroup>
             <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname === "/fund"} tooltip="Fund Us!">
+                  <Link href="/fund" className="flex items-center gap-3">
+                    <Heart className="h-5 w-5" />
+                    <span className="truncate">Fund Us!</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={pathname === "/setting"}>
                   <Link href="/setting" className="flex items-center gap-3">

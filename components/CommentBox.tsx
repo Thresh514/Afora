@@ -133,7 +133,8 @@ const CommentBox: React.FC<CommentBoxProps> = ({
           {user && user.image ? (
             <Image
               src={user.image}
-              unoptimized={Boolean(user.image.startsWith("/api/files/"))}
+              unoptimized={Boolean(user.image.startsWith("/api/"))}
+              referrerPolicy="no-referrer"
               alt="User profile image"
               width={40}
               height={40}

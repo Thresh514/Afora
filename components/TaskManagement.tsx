@@ -17,6 +17,7 @@ import {
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
+import PersonProfileButton from "@/components/PersonProfileButton";
 
 interface TaskManagementProps {
   tasks: Task[];
@@ -55,7 +56,11 @@ const TaskManagement = ({
     () => [...new Set(tasks.map((t) => t.assignee).filter((e): e is string => Boolean(e)))],
     [tasks]
   );
-  const { getUrl: assigneeAvatarUrl } = useProfileAvatarMap(assigneeEmails);
+  const {
+    getUrl: assigneeAvatarUrl,
+    getName: assigneeName,
+    getInitial: assigneeInitial,
+  } = useProfileAvatarMap(assigneeEmails);
   // const tasksCompleted = tasks.filter((task) => task.isCompleted).length;
 
   // Function to check if a task is within one day of hard deadline (uses hard_deadline to match displayed "Due")
@@ -261,21 +266,27 @@ const TaskManagement = ({
                         {/* Assignee and Status — grid 保证长邮箱截断时状态徽标不挤出卡片 */}
                         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                           <div className="flex min-w-0 items-center gap-2">
-                            {task.assignee && (
-                              <Avatar className="h-6 w-6 shrink-0">
-                                <AvatarImage
-                                  src={assigneeAvatarUrl(task.assignee) || undefined}
-                                  alt=""
-                                  className="object-cover"
-                                />
-                                <AvatarFallback className="bg-accent text-[10px] text-accent-foreground font-medium">
-                                  {task.assignee.charAt(0).toUpperCase()}
-                                </AvatarFallback>
-                              </Avatar>
+                            {task.assignee ? (
+                              <PersonProfileButton email={task.assignee} className="min-w-0 gap-2">
+                                <Avatar className="h-6 w-6 shrink-0">
+                                  <AvatarImage
+                                    src={assigneeAvatarUrl(task.assignee) || undefined}
+                                    alt=""
+                                    className="object-cover"
+                                  />
+                                  <AvatarFallback className="bg-accent text-[10px] text-accent-foreground font-medium">
+                                    {assigneeInitial(task.assignee)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span className="min-w-0 truncate text-xs font-semibold text-muted-foreground">
+                                  {assigneeName(task.assignee)}
+                                </span>
+                              </PersonProfileButton>
+                            ) : (
+                              <span className="min-w-0 truncate text-xs font-semibold text-muted-foreground">
+                                Unassigned
+                              </span>
                             )}
-                            <span className="min-w-0 truncate text-xs font-semibold text-muted-foreground">
-                              {task.assignee || "Unassigned"}
-                            </span>
                           </div>
 
                           <span

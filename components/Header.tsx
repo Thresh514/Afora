@@ -4,7 +4,6 @@ import { signOut } from "next-auth/react";
 import { useUser } from "@/lib/auth-client";
 import Breadcrumbs from "./Breadcrumbs";
 import Link from "next/link";
-import FundUs from "./FundUs";
 import NotificationDropdown from "./NotificationDropdown";
 import { SidebarTrigger } from "./ui/sidebar";
 import WorkspaceLogo from "./WorkspaceLogo";
@@ -18,7 +17,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { LogOut, Settings } from "lucide-react";
 
 function Header() {
   const { user } = useUser();
@@ -36,9 +34,8 @@ function Header() {
             </Link>
           </h1>
           <Breadcrumbs />
-          <div className="flex gap-4 items-center text-foreground">
+          <div className="flex gap-2 items-center text-foreground">
             <ThemeToggle />
-            <FundUs />
             {user && (
               <>
                 <NotificationDropdown />
@@ -46,7 +43,7 @@ function Header() {
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className="rounded-full ring-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
+                      className="inline-flex size-9 items-center justify-center rounded-full ring-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
                       aria-label="Account menu"
                     >
                       <Avatar className="size-9">
@@ -57,19 +54,20 @@ function Header() {
                       </Avatar>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-60">
-                    <DropdownMenuLabel className="font-normal">
-                      <p className="font-medium truncate">{user.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  <DropdownMenuContent align="end" className="w-64 p-2">
+                    <DropdownMenuLabel className="px-2 py-2 font-normal">
+                      <p className="truncate text-lg font-semibold text-foreground">{user.name}</p>
+                      <p className="mt-0.5 truncate text-sm text-muted-foreground">{user.email}</p>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link href="/setting">
-                        <Settings /> Settings
-                      </Link>
+                    <DropdownMenuItem asChild className="px-2 py-2 text-base">
+                      <Link href="/setting">Settings</Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => void signOut({ callbackUrl: "/login" })}>
-                      <LogOut /> Sign out
+                    <DropdownMenuItem
+                      className="px-2 py-2 text-base"
+                      onSelect={() => void signOut({ callbackUrl: "/login" })}
+                    >
+                      Sign out
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

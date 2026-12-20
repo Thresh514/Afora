@@ -14,6 +14,7 @@ import { useTransition } from "react";
 import { removeProjectMember } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 
 interface RemoveMemberDialogProps {
   isOpen: boolean;
@@ -31,6 +32,7 @@ export default function RemoveMemberDialog({
   onMemberRemoved,
 }: RemoveMemberDialogProps) {
   const [isPending, startTransition] = useTransition();
+  const { getName: memberName } = useProfileAvatarMap(memberEmail ? [memberEmail] : []);
 
   const handleRemoveMember = async () => {
     startTransition(async () => {
@@ -60,7 +62,8 @@ export default function RemoveMemberDialog({
             Remove Team Member
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to remove <strong>{memberEmail}</strong> from this project?
+            Are you sure you want to remove <strong>{memberName(memberEmail)}</strong> from this
+            project?
             <br />
             <br />
             This action cannot be undone. The member will lose access to this project and all its

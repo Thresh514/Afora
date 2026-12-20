@@ -74,6 +74,7 @@ export const users = afora.table(
     avatarObjectId: uuid("avatar_object_id"),
     gender: text(),
     demographic: text(),
+    portfolioUrl: text("portfolio_url"),
     profileState: text("profile_state")
       .$type<"profile" | "reference_only" | "unlinked_legacy">()
       .default("profile")
@@ -187,6 +188,7 @@ export const groups = afora.table(
     description: text().default("").notNull(),
     backgroundUrl: text("background_url"),
     backgroundObjectId: uuid("background_object_id"),
+    allowMemberTeamCreation: boolean("allow_member_team_creation").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()
       .notNull(),

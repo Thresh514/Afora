@@ -11,7 +11,8 @@ import { updateMembership } from "../data/groups";
 import { findTeamAssignment, resolveTeam, teamPeople } from "@/lib/server/data/workspace";
 
 import { requireGroup, requireTeam } from "@/lib/server/authorization";
-import { perform, nonempty, membersForEmails } from "./shared";
+import { perform, nonempty, membersForEmails, uniqueEmails } from "./shared";
+import { ServiceError } from "@/lib/server/errors";
 import { notifyUser, notifyUsers, orgLink, personName, teamLink } from "./notifications";
 
 export async function createProject(
@@ -21,8 +22,15 @@ export async function createProject(
   admins: string[] = []
 ) {
   return perform(async () => {
-    const a = await requireGroup(orgId, true);
-    const people = await membersForEmails(a.group.id, [...members, ...admins]);
+    const a = await requireGroup(orgId);
+    const isAdmin = a.membership.role === "admin";
+    if (!isAdmin && !a.group.allowMemberTeamCreation)
+      throw new ServiceError("Members cannot create teams in this group", 403);
+    const creatorEmail = a.user.email || "";
+    const people = await membersForEmails(
+      a.group.id,
+      uniqueEmails([...members, ...admins, ...(isAdmin ? [] : [creatorEmail])])
+    );
     const team = await insertTeam(
       a.group.id,
       nonempty(title, "Team name"),
@@ -86,6 +94,8 @@ export async function updateProjectTeamSize(projId: string, teamSize: number) {
 export async function deleteProject(projId: string) {
   return perform(async () => {
     const a = await requireTeam(projId, true);
+    if (a.membership.role !== "admin")
+      throw new ServiceError("Only group admins can delete a team", 403);
     const members = await teamPeople(a.team.id);
     await deleteTeam(a.team.id);
     await notifyUsers(

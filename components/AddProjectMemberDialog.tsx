@@ -70,9 +70,7 @@ export default function AddProjectMemberDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add Team Member</DialogTitle>
-          <DialogDescription>
-            Enter the email of the person you want to add to your team.
-          </DialogDescription>
+          <DialogDescription className="sr-only">Add Team Member</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleAddMember} className="space-y-4">
           <div className="space-y-2">

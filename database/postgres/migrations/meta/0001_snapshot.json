@@ -1,0 +1,2929 @@
+{
+  "id": "d4cc29da-a371-4718-8c51-ef68989d201f",
+  "prevId": "cc0c8413-ce39-414a-8e5d-a0b05fe52a9c",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "afora.auth_identities": {
+      "name": "auth_identities",
+      "schema": "afora",
+      "columns": {
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_subject": {
+          "name": "provider_subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "auth_identities_user_id_fkey": {
+          "name": "auth_identities_user_id_fkey",
+          "tableFrom": "auth_identities",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "auth_identities_pkey": {
+          "name": "auth_identities_pkey",
+          "columns": [
+            "provider",
+            "provider_subject"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "auth_identities_user_id_provider_key": {
+          "name": "auth_identities_user_id_provider_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "provider"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "afora.auth_recovery_codes": {
+      "name": "auth_recovery_codes",
+      "schema": "afora",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "code_hash": {
+          "name": "code_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hash_scheme": {
+          "name": "hash_scheme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "auth_recovery_codes_user_id_fkey": {
+          "name": "auth_recovery_codes_user_id_fkey",
+          "tableFrom": "auth_recovery_codes",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "afora.group_memberships": {
+      "name": "group_memberships",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "joined_at": {
+          "name": "joined_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hard_skills": {
+          "name": "hard_skills",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "communication_style": {
+          "name": "communication_style",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team_preferences": {
+          "name": "team_preferences",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "extreme_preferences": {
+          "name": "extreme_preferences",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "availability_text": {
+          "name": "availability_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "availability": {
+          "name": "availability",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "group_memberships_user_idx": {
+          "name": "group_memberships_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "group_memberships_group_id_fkey": {
+          "name": "group_memberships_group_id_fkey",
+          "tableFrom": "group_memberships",
+          "tableTo": "groups",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "group_memberships_user_id_fkey": {
+          "name": "group_memberships_user_id_fkey",
+          "tableFrom": "group_memberships",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "group_memberships_id_group_id_key": {
+          "name": "group_memberships_id_group_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "group_id"
+          ]
+        },
+        "group_memberships_group_id_user_id_key": {
+          "name": "group_memberships_group_id_user_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "group_id",
+            "user_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "group_memberships_role_check": {
+          "name": "group_memberships_role_check",
+          "value": "role = ANY (ARRAY['admin'::text, 'member'::text])"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "afora.groups": {
+      "name": "groups",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "legacy_document_id": {
+          "name": "legacy_document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "background_url": {
+          "name": "background_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "background_object_id": {
+          "name": "background_object_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "allow_member_team_creation": {
+          "name": "allow_member_team_creation",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "groups_background_object_id_fkey": {
+          "name": "groups_background_object_id_fkey",
+          "tableFrom": "groups",
+          "tableTo": "storage_objects",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "background_object_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "groups_legacy_document_id_key": {
+          "name": "groups_legacy_document_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "legacy_document_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "migration.historical_team_analyses": {
+      "name": "historical_team_analyses",
+      "schema": "migration",
+      "columns": {
+        "storage_object_id": {
+          "name": "storage_object_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "legacy_project_id": {
+          "name": "legacy_project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "evidence": {
+          "name": "evidence",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "historical_team_analyses_storage_object_id_fkey": {
+          "name": "historical_team_analyses_storage_object_id_fkey",
+          "tableFrom": "historical_team_analyses",
+          "tableTo": "storage_objects",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "storage_object_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "migration.issues": {
+      "name": "issues",
+      "schema": "migration",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_path": {
+          "name": "source_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "storage_object_id": {
+          "name": "storage_object_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail": {
+          "name": "detail",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "issues_source_path_fkey": {
+          "name": "issues_source_path_fkey",
+          "tableFrom": "issues",
+          "tableTo": "source_documents",
+          "schemaTo": "migration",
+          "columnsFrom": [
+            "source_path"
+          ],
+          "columnsTo": [
+            "path"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "issues_storage_object_id_fkey": {
+          "name": "issues_storage_object_id_fkey",
+          "tableFrom": "issues",
+          "tableTo": "storage_objects",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "storage_object_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "issues_action_check": {
+          "name": "issues_action_check",
+          "value": "action = ANY (ARRAY['corrected'::text, 'archived'::text, 'review'::text, 'retained'::text])"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "afora.job_runs": {
+      "name": "job_runs",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "legacy_document_path": {
+          "name": "legacy_document_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "function_name": {
+          "name": "function_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "executed_at": {
+          "name": "executed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "executed_by": {
+          "name": "executed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tasks_processed": {
+          "name": "tasks_processed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "task_details": {
+          "name": "task_details",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "job_runs_legacy_document_path_key": {
+          "name": "job_runs_legacy_document_path_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "legacy_document_path"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "job_runs_tasks_processed_check": {
+          "name": "job_runs_tasks_processed_check",
+          "value": "tasks_processed >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "migration.legacy_scores": {
+      "name": "legacy_scores",
+      "schema": "migration",
+      "columns": {
+        "source_path": {
+          "name": "source_path",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "legacy_project_id": {
+          "name": "legacy_project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "team_id": {
+          "name": "team_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "total_points": {
+          "name": "total_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tasks_completed": {
+          "name": "tasks_completed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tasks_assigned": {
+          "name": "tasks_assigned",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "streak": {
+          "name": "streak",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "average_completion_time": {
+          "name": "average_completion_time",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_updated": {
+          "name": "last_updated",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "legacy_scores_source_path_fkey": {
+          "name": "legacy_scores_source_path_fkey",
+          "tableFrom": "legacy_scores",
+          "tableTo": "source_documents",
+          "schemaTo": "migration",
+          "columnsFrom": [
+            "source_path"
+          ],
+          "columnsTo": [
+            "path"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "legacy_scores_team_id_fkey": {
+          "name": "legacy_scores_team_id_fkey",
+          "tableFrom": "legacy_scores",
+          "tableTo": "teams",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "team_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "legacy_scores_user_id_fkey": {
+          "name": "legacy_scores_user_id_fkey",
+          "tableFrom": "legacy_scores",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "afora.notifications": {
+      "name": "notifications",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "legacy_document_path": {
+          "name": "legacy_document_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "link": {
+          "name": "link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_read": {
+          "name": "is_read",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "notifications_user_idx": {
+          "name": "notifications_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "notifications_user_id_fkey": {
+          "name": "notifications_user_id_fkey",
+          "tableFrom": "notifications",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "notifications_legacy_document_path_key": {
+          "name": "notifications_legacy_document_path_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "legacy_document_path"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "migration.source_documents": {
+      "name": "source_documents",
+      "schema": "migration",
+      "columns": {
+        "path": {
+          "name": "path",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "source_exists": {
+          "name": "source_exists",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "disposition": {
+          "name": "disposition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "raw_document": {
+          "name": "raw_document",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "source_documents_disposition_check": {
+          "name": "source_documents_disposition_check",
+          "value": "disposition = ANY (ARRAY['normalized'::text, 'mirror'::text, 'archived'::text, 'recovered_parent'::text])"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "afora.stages": {
+      "name": "stages",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "legacy_document_path": {
+          "name": "legacy_document_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team_id": {
+          "name": "team_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_missing": {
+          "name": "source_missing",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "stages_team_id_fkey": {
+          "name": "stages_team_id_fkey",
+          "tableFrom": "stages",
+          "tableTo": "teams",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "team_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "stages_legacy_document_path_key": {
+          "name": "stages_legacy_document_path_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "legacy_document_path"
+          ]
+        },
+        "stages_team_id_position_key": {
+          "name": "stages_team_id_position_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "team_id",
+            "position"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "stages_position_check": {
+          "name": "stages_position_check",
+          "value": "\"position\" >= 0"
+        },
+        "stages_check": {
+          "name": "stages_check",
+          "value": "source_missing OR ((title IS NOT NULL) AND (\"position\" IS NOT NULL))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "afora.storage_objects": {
+      "name": "storage_objects",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "source_bucket": {
+          "name": "source_bucket",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_key": {
+          "name": "source_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_generation": {
+          "name": "source_generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "content_type": {
+          "name": "content_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "size_bytes": {
+          "name": "size_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "backup_path": {
+          "name": "backup_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "destination_bucket": {
+          "name": "destination_bucket",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "destination_key": {
+          "name": "destination_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "storage_objects_source_bucket_source_key_source_generation_key": {
+          "name": "storage_objects_source_bucket_source_key_source_generation_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "source_bucket",
+            "source_key",
+            "source_generation"
+          ]
+        },
+        "storage_objects_destination_bucket_destination_key_key": {
+          "name": "storage_objects_destination_bucket_destination_key_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "destination_bucket",
+            "destination_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "storage_objects_size_bytes_check": {
+          "name": "storage_objects_size_bytes_check",
+          "value": "size_bytes >= 0"
+        },
+        "storage_objects_sha256_check": {
+          "name": "storage_objects_sha256_check",
+          "value": "sha256 ~ '^[0-9a-f]{64}$'::text"
+        },
+        "storage_objects_check": {
+          "name": "storage_objects_check",
+          "value": "num_nonnulls(source_bucket, source_key, source_generation, backup_path) = ANY (ARRAY[0, 4])"
+        },
+        "storage_objects_check1": {
+          "name": "storage_objects_check1",
+          "value": "num_nonnulls(destination_bucket, destination_key) = ANY (ARRAY[0, 2])"
+        },
+        "storage_objects_check2": {
+          "name": "storage_objects_check2",
+          "value": "(source_bucket IS NOT NULL) OR (destination_bucket IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "afora.task_attachments": {
+      "name": "task_attachments",
+      "schema": "afora",
+      "columns": {
+        "storage_object_id": {
+          "name": "storage_object_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "uploader_id": {
+          "name": "uploader_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "filename": {
+          "name": "filename",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "uploaded_at": {
+          "name": "uploaded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "attachments_task_idx": {
+          "name": "attachments_task_idx",
+          "columns": [
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "task_attachments_storage_object_id_fkey": {
+          "name": "task_attachments_storage_object_id_fkey",
+          "tableFrom": "task_attachments",
+          "tableTo": "storage_objects",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "storage_object_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "task_attachments_task_id_fkey": {
+          "name": "task_attachments_task_id_fkey",
+          "tableFrom": "task_attachments",
+          "tableTo": "tasks",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "task_attachments_uploader_id_fkey": {
+          "name": "task_attachments_uploader_id_fkey",
+          "tableFrom": "task_attachments",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "uploader_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "afora.task_comments": {
+      "name": "task_comments",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "legacy_document_path": {
+          "name": "legacy_document_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_id": {
+          "name": "author_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visibility": {
+          "name": "visibility",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "posted_at": {
+          "name": "posted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "comments_task_idx": {
+          "name": "comments_task_idx",
+          "columns": [
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "posted_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "task_comments_task_id_fkey": {
+          "name": "task_comments_task_id_fkey",
+          "tableFrom": "task_comments",
+          "tableTo": "tasks",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "task_comments_author_id_fkey": {
+          "name": "task_comments_author_id_fkey",
+          "tableFrom": "task_comments",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "task_comments_legacy_document_path_key": {
+          "name": "task_comments_legacy_document_path_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "legacy_document_path"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "task_comments_visibility_check": {
+          "name": "task_comments_visibility_check",
+          "value": "visibility = ANY (ARRAY['public'::text, 'private'::text])"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "afora.task_submissions": {
+      "name": "task_submissions",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "legacy_document_path": {
+          "name": "legacy_document_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_id": {
+          "name": "author_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "submissions_task_idx": {
+          "name": "submissions_task_idx",
+          "columns": [
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "submitted_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "task_submissions_task_id_fkey": {
+          "name": "task_submissions_task_id_fkey",
+          "tableFrom": "task_submissions",
+          "tableTo": "tasks",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "task_submissions_author_id_fkey": {
+          "name": "task_submissions_author_id_fkey",
+          "tableFrom": "task_submissions",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "task_submissions_legacy_document_path_key": {
+          "name": "task_submissions_legacy_document_path_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "legacy_document_path"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "afora.tasks": {
+      "name": "tasks",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "legacy_document_path": {
+          "name": "legacy_document_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stage_id": {
+          "name": "stage_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assignee_id": {
+          "name": "assignee_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assignment_reason": {
+          "name": "assignment_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "progress": {
+          "name": "progress",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "points": {
+          "name": "points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "soft_deadline": {
+          "name": "soft_deadline",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hard_deadline": {
+          "name": "hard_deadline",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assigned_at": {
+          "name": "assigned_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "can_be_reassigned": {
+          "name": "can_be_reassigned",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "auto_dropped_at": {
+          "name": "auto_dropped_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "tasks_assignee_idx": {
+          "name": "tasks_assignee_idx",
+          "columns": [
+            {
+              "expression": "assignee_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "tasks_deadline_idx": {
+          "name": "tasks_deadline_idx",
+          "columns": [
+            {
+              "expression": "soft_deadline",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "(status = ANY (ARRAY['assigned'::text, 'in_progress'::text]))",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "tasks_stage_id_fkey": {
+          "name": "tasks_stage_id_fkey",
+          "tableFrom": "tasks",
+          "tableTo": "stages",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "stage_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tasks_assignee_id_fkey": {
+          "name": "tasks_assignee_id_fkey",
+          "tableFrom": "tasks",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "assignee_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "tasks_legacy_document_path_key": {
+          "name": "tasks_legacy_document_path_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "legacy_document_path"
+          ]
+        },
+        "tasks_stage_id_position_key": {
+          "name": "tasks_stage_id_position_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "stage_id",
+            "position"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "tasks_position_check": {
+          "name": "tasks_position_check",
+          "value": "\"position\" >= 0"
+        },
+        "tasks_status_check": {
+          "name": "tasks_status_check",
+          "value": "status = ANY (ARRAY['available'::text, 'assigned'::text, 'in_progress'::text, 'completed'::text, 'overdue'::text])"
+        },
+        "tasks_progress_check": {
+          "name": "tasks_progress_check",
+          "value": "(progress >= 0) AND (progress <= 100)"
+        },
+        "tasks_points_check": {
+          "name": "tasks_points_check",
+          "value": "points >= 0"
+        },
+        "tasks_check": {
+          "name": "tasks_check",
+          "value": "(status = 'completed'::text) = (progress = 100)"
+        },
+        "tasks_check1": {
+          "name": "tasks_check1",
+          "value": "(status <> 'available'::text) OR ((assignee_id IS NULL) AND (assigned_at IS NULL) AND (progress = 0))"
+        },
+        "tasks_check2": {
+          "name": "tasks_check2",
+          "value": "(status <> ALL (ARRAY['assigned'::text, 'in_progress'::text, 'overdue'::text])) OR (assignee_id IS NOT NULL)"
+        },
+        "tasks_check3": {
+          "name": "tasks_check3",
+          "value": "(soft_deadline IS NULL) OR (hard_deadline IS NULL) OR (soft_deadline <= hard_deadline)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "afora.team_analyses": {
+      "name": "team_analyses",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "team_id": {
+          "name": "team_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "storage_object_id": {
+          "name": "storage_object_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "analyzed_at": {
+          "name": "analyzed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "analyses_team_idx": {
+          "name": "analyses_team_idx",
+          "columns": [
+            {
+              "expression": "team_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "analyzed_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "team_analyses_team_id_fkey": {
+          "name": "team_analyses_team_id_fkey",
+          "tableFrom": "team_analyses",
+          "tableTo": "teams",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "team_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "team_analyses_storage_object_id_fkey": {
+          "name": "team_analyses_storage_object_id_fkey",
+          "tableFrom": "team_analyses",
+          "tableTo": "storage_objects",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "storage_object_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "team_analyses_storage_object_id_key": {
+          "name": "team_analyses_storage_object_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "storage_object_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "afora.team_assignments": {
+      "name": "team_assignments",
+      "schema": "afora",
+      "columns": {
+        "team_id": {
+          "name": "team_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "membership_id": {
+          "name": "membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "team_assignments_member_idx": {
+          "name": "team_assignments_member_idx",
+          "columns": [
+            {
+              "expression": "membership_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "team_assignments_team_id_group_id_fkey": {
+          "name": "team_assignments_team_id_group_id_fkey",
+          "tableFrom": "team_assignments",
+          "tableTo": "teams",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "team_id",
+            "group_id"
+          ],
+          "columnsTo": [
+            "id",
+            "group_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "team_assignments_membership_id_group_id_fkey": {
+          "name": "team_assignments_membership_id_group_id_fkey",
+          "tableFrom": "team_assignments",
+          "tableTo": "group_memberships",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "membership_id",
+            "group_id"
+          ],
+          "columnsTo": [
+            "id",
+            "group_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "team_assignments_pkey": {
+          "name": "team_assignments_pkey",
+          "columns": [
+            "team_id",
+            "membership_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "afora.team_compatibility_scores": {
+      "name": "team_compatibility_scores",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "team_id": {
+          "name": "team_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "communication_score": {
+          "name": "communication_score",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "collaboration_score": {
+          "name": "collaboration_score",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "technical_score": {
+          "name": "technical_score",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "leadership_score": {
+          "name": "leadership_score",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "overall_score": {
+          "name": "overall_score",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "measured_at": {
+          "name": "measured_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "compatibility_group_team_idx": {
+          "name": "compatibility_group_team_idx",
+          "columns": [
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "team_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "measured_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "team_compatibility_scores_group_id_fkey": {
+          "name": "team_compatibility_scores_group_id_fkey",
+          "tableFrom": "team_compatibility_scores",
+          "tableTo": "groups",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "team_compatibility_scores_user_id_fkey": {
+          "name": "team_compatibility_scores_user_id_fkey",
+          "tableFrom": "team_compatibility_scores",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "team_compatibility_scores_team_id_group_id_fkey": {
+          "name": "team_compatibility_scores_team_id_group_id_fkey",
+          "tableFrom": "team_compatibility_scores",
+          "tableTo": "teams",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "team_id",
+            "group_id"
+          ],
+          "columnsTo": [
+            "id",
+            "group_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "team_compatibility_scores_communication_score_check": {
+          "name": "team_compatibility_scores_communication_score_check",
+          "value": "(communication_score >= (0)::numeric) AND (communication_score <= (100)::numeric)"
+        },
+        "team_compatibility_scores_collaboration_score_check": {
+          "name": "team_compatibility_scores_collaboration_score_check",
+          "value": "(collaboration_score >= (0)::numeric) AND (collaboration_score <= (100)::numeric)"
+        },
+        "team_compatibility_scores_technical_score_check": {
+          "name": "team_compatibility_scores_technical_score_check",
+          "value": "(technical_score >= (0)::numeric) AND (technical_score <= (100)::numeric)"
+        },
+        "team_compatibility_scores_leadership_score_check": {
+          "name": "team_compatibility_scores_leadership_score_check",
+          "value": "(leadership_score >= (0)::numeric) AND (leadership_score <= (100)::numeric)"
+        },
+        "team_compatibility_scores_overall_score_check": {
+          "name": "team_compatibility_scores_overall_score_check",
+          "value": "(overall_score >= (0)::numeric) AND (overall_score <= (100)::numeric)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "afora.teams": {
+      "name": "teams",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "legacy_document_id": {
+          "name": "legacy_document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team_type": {
+          "name": "team_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team_size": {
+          "name": "team_size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "charter_answers": {
+          "name": "charter_answers",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "teams_group_idx": {
+          "name": "teams_group_idx",
+          "columns": [
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "teams_group_id_fkey": {
+          "name": "teams_group_id_fkey",
+          "tableFrom": "teams",
+          "tableTo": "groups",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "teams_id_group_id_key": {
+          "name": "teams_id_group_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "group_id"
+          ]
+        },
+        "teams_legacy_document_id_key": {
+          "name": "teams_legacy_document_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "legacy_document_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "teams_team_size_check": {
+          "name": "teams_team_size_check",
+          "value": "team_size > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "afora.user_contacts": {
+      "name": "user_contacts",
+      "schema": "afora",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone_verified": {
+          "name": "phone_verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "backup_phones": {
+          "name": "backup_phones",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notification_preference": {
+          "name": "notification_preference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notification_permission_granted": {
+          "name": "notification_permission_granted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_contacts_user_id_fkey": {
+          "name": "user_contacts_user_id_fkey",
+          "tableFrom": "user_contacts",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "user_contacts_notification_preference_check": {
+          "name": "user_contacts_notification_preference_check",
+          "value": "notification_preference = ANY (ARRAY['email'::text, 'phone'::text, 'both'::text])"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "afora.user_onboarding": {
+      "name": "user_onboarding",
+      "schema": "afora",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "soft_skills": {
+          "name": "soft_skills",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_industries": {
+          "name": "target_industries",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aspirations": {
+          "name": "aspirations",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legacy_responses": {
+          "name": "legacy_responses",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_onboarding_user_id_fkey": {
+          "name": "user_onboarding_user_id_fkey",
+          "tableFrom": "user_onboarding",
+          "tableTo": "users",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "afora.users": {
+      "name": "users",
+      "schema": "afora",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "legacy_document_id": {
+          "name": "legacy_document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avatar_url": {
+          "name": "avatar_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avatar_object_id": {
+          "name": "avatar_object_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gender": {
+          "name": "gender",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "demographic": {
+          "name": "demographic",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "profile_state": {
+          "name": "profile_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'profile'"
+        },
+        "allow_matching": {
+          "name": "allow_matching",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "allow_task_assignment": {
+          "name": "allow_task_assignment",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "allow_group_evaluation": {
+          "name": "allow_group_evaluation",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "animations_enabled": {
+          "name": "animations_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "matching_preference_updated_at": {
+          "name": "matching_preference_updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "task_assignment_preference_updated_at": {
+          "name": "task_assignment_preference_updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "group_evaluation_preference_updated_at": {
+          "name": "group_evaluation_preference_updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "animation_preference_updated_at": {
+          "name": "animation_preference_updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "users_avatar_object_id_fkey": {
+          "name": "users_avatar_object_id_fkey",
+          "tableFrom": "users",
+          "tableTo": "storage_objects",
+          "schemaTo": "afora",
+          "columnsFrom": [
+            "avatar_object_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "users_legacy_document_id_key": {
+          "name": "users_legacy_document_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "legacy_document_id"
+          ]
+        },
+        "users_email_key": {
+          "name": "users_email_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "users_email_check": {
+          "name": "users_email_check",
+          "value": "(email = lower(btrim(email))) AND (email ~~ '%@%'::text)"
+        },
+        "users_profile_state_check": {
+          "name": "users_profile_state_check",
+          "value": "profile_state = ANY (ARRAY['profile'::text, 'reference_only'::text, 'unlinked_legacy'::text])"
+        },
+        "users_check": {
+          "name": "users_check",
+          "value": "(profile_state = 'unlinked_legacy'::text) OR (email IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "afora": "afora",
+    "migration": "migration"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {
+    "afora.active_stages": {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legacy_document_path": {
+          "name": "legacy_document_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team_id": {
+          "name": "team_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_missing": {
+          "name": "source_missing",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "definition": "\nSELECT * FROM afora.stages WHERE NOT source_missing\n",
+      "name": "active_stages",
+      "schema": "afora",
+      "isExisting": false,
+      "materialized": false
+    },
+    "afora.active_tasks": {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legacy_document_path": {
+          "name": "legacy_document_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stage_id": {
+          "name": "stage_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assignee_id": {
+          "name": "assignee_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assignment_reason": {
+          "name": "assignment_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "progress": {
+          "name": "progress",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "points": {
+          "name": "points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "soft_deadline": {
+          "name": "soft_deadline",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hard_deadline": {
+          "name": "hard_deadline",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assigned_at": {
+          "name": "assigned_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "can_be_reassigned": {
+          "name": "can_be_reassigned",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "auto_dropped_at": {
+          "name": "auto_dropped_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "definition": "\nSELECT t.* FROM afora.tasks t JOIN afora.active_stages s ON s.id = t.stage_id\n",
+      "name": "active_tasks",
+      "schema": "afora",
+      "isExisting": false,
+      "materialized": false
+    },
+    "afora.group_membership_status": {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "joined_at": {
+          "name": "joined_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hard_skills": {
+          "name": "hard_skills",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "communication_style": {
+          "name": "communication_style",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team_preferences": {
+          "name": "team_preferences",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "extreme_preferences": {
+          "name": "extreme_preferences",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "availability_text": {
+          "name": "availability_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "availability": {
+          "name": "availability",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team_count": {
+          "name": "team_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assignment_status": {
+          "name": "assignment_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "definition": "\nSELECT m.*, coalesce(a.team_count, 0) AS team_count,\n       CASE WHEN a.team_count > 0 THEN 'assigned' ELSE 'pending_assignment' END AS assignment_status\nFROM afora.group_memberships m\nLEFT JOIN (\n    SELECT membership_id, count(*)::integer AS team_count\n    FROM afora.team_assignments GROUP BY membership_id\n) a ON a.membership_id = m.id\n",
+      "name": "group_membership_status",
+      "schema": "afora",
+      "isExisting": false,
+      "materialized": false
+    },
+    "afora.group_participants": {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "joined_at": {
+          "name": "joined_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hard_skills": {
+          "name": "hard_skills",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "communication_style": {
+          "name": "communication_style",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team_preferences": {
+          "name": "team_preferences",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "extreme_preferences": {
+          "name": "extreme_preferences",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "availability_text": {
+          "name": "availability_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "availability": {
+          "name": "availability",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team_count": {
+          "name": "team_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assignment_status": {
+          "name": "assignment_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "definition": "\nSELECT * FROM afora.group_membership_status WHERE team_count > 0\n",
+      "name": "group_participants",
+      "schema": "afora",
+      "isExisting": false,
+      "materialized": false
+    },
+    "afora.stage_progress": {
+      "columns": {
+        "stage_id": {
+          "name": "stage_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "total_tasks": {
+          "name": "total_tasks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tasks_completed": {
+          "name": "tasks_completed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "definition": "\nSELECT s.id AS stage_id, count(t.id)::integer AS total_tasks,\n       count(t.id) FILTER (WHERE t.status = 'completed')::integer AS tasks_completed\nFROM afora.active_stages s LEFT JOIN afora.active_tasks t ON t.stage_id = s.id\nGROUP BY s.id\n",
+      "name": "stage_progress",
+      "schema": "afora",
+      "isExisting": false,
+      "materialized": false
+    },
+    "afora.team_leaderboard": {
+      "columns": {
+        "team_id": {
+          "name": "team_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "total_points": {
+          "name": "total_points",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tasks_completed": {
+          "name": "tasks_completed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tasks_assigned": {
+          "name": "tasks_assigned",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "average_completion_hours": {
+          "name": "average_completion_hours",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "streak": {
+          "name": "streak",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "definition": "\nWITH tasks_by_team AS (\n    SELECT t.*, s.team_id FROM afora.active_tasks t JOIN afora.active_stages s ON s.id = t.stage_id\n), score AS (\n    SELECT team_id, assignee_id AS user_id,\n           coalesce(sum(points) FILTER (WHERE status = 'completed'), 0)::bigint AS total_points,\n           count(*) FILTER (WHERE status = 'completed')::integer AS tasks_completed,\n           count(*)::integer AS tasks_assigned,\n           avg(extract(epoch FROM (completed_at - assigned_at)) / 3600)\n               FILTER (WHERE status = 'completed' AND completed_at >= assigned_at) AS average_completion_hours\n    FROM tasks_by_team WHERE assignee_id IS NOT NULL GROUP BY team_id, assignee_id\n), completed_days AS (\n    SELECT DISTINCT team_id, assignee_id AS user_id, (completed_at AT TIME ZONE 'UTC')::date AS day\n    FROM tasks_by_team WHERE status = 'completed' AND completed_at IS NOT NULL AND assignee_id IS NOT NULL\n), ranked_days AS (\n    SELECT *, day + (row_number() OVER (PARTITION BY team_id, user_id ORDER BY day DESC))::integer AS group_key\n    FROM completed_days\n), recent_streak AS (\n    SELECT team_id, user_id, count(*)::integer AS streak\n    FROM ranked_days\n    GROUP BY team_id, user_id, group_key\n    HAVING max(day) BETWEEN (now() AT TIME ZONE 'UTC')::date - 1 AND (now() AT TIME ZONE 'UTC')::date\n)\nSELECT m.team_id, m.user_id, coalesce(s.total_points, 0) AS total_points,\n       coalesce(s.tasks_completed, 0) AS tasks_completed,\n       coalesce(s.tasks_assigned, 0) AS tasks_assigned, s.average_completion_hours,\n       coalesce(r.streak, 0) AS streak\nFROM afora.team_memberships m LEFT JOIN score s USING (team_id, user_id)\nLEFT JOIN recent_streak r USING (team_id, user_id)\n",
+      "name": "team_leaderboard",
+      "schema": "afora",
+      "isExisting": false,
+      "materialized": false
+    },
+    "afora.team_memberships": {
+      "columns": {
+        "team_id": {
+          "name": "team_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "membership_id": {
+          "name": "membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "group_role": {
+          "name": "group_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "definition": "\nSELECT a.team_id, a.group_id, a.membership_id, m.user_id, m.role AS group_role\nFROM afora.team_assignments a\nJOIN afora.group_memberships m ON m.id = a.membership_id\n",
+      "name": "team_memberships",
+      "schema": "afora",
+      "isExisting": false,
+      "materialized": false
+    }
+  },
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

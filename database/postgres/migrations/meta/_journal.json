@@ -8,6 +8,20 @@
       "when": 1797666887057,
       "tag": "0000_initial_afora",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797788049819,
+      "tag": "0001_jittery_gunslinger",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797789361087,
+      "tag": "0002_workable_hitman",
+      "breakpoints": true
     }
   ]
 }

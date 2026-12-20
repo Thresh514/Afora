@@ -21,8 +21,20 @@ export const now = () => new Date().toISOString();
 export const isoTimestamp = (value: string) => new Date(value).toISOString();
 export const normalizeEmail = (value: string) => value.trim().toLowerCase();
 export const fileUrl = (id: string | null | undefined) => (id ? `/api/files/${id}` : "");
-export const avatarUrl = (user: { avatarObjectId: string | null; avatarUrl: string | null }) =>
-  fileUrl(user.avatarObjectId) || user.avatarUrl || "";
+export const avatarUrl = (user: {
+  id?: string | null;
+  avatarObjectId: string | null;
+  avatarUrl: string | null;
+  updatedAt?: string | null;
+}) => {
+  const uploaded = fileUrl(user.avatarObjectId);
+  if (uploaded) return uploaded;
+  if (user.avatarUrl && user.id) {
+    const version = user.updatedAt ? `?v=${encodeURIComponent(user.updatedAt)}` : "";
+    return `/api/avatars/${user.id}${version}`;
+  }
+  return user.avatarUrl || "";
+};
 
 export async function findUser(email: string) {
   return getNeonDb().query.users.findFirst({ where: eq(users.email, normalizeEmail(email)) });
@@ -149,6 +161,7 @@ export async function groupDto(access: {
     description: access.group.description,
     backgroundImage: fileUrl(access.group.backgroundObjectId) || access.group.backgroundUrl || "",
     role: access.membership.role,
+    allowMemberTeamCreation: Boolean(access.group.allowMemberTeamCreation),
     admins: people
       .filter((p) => p.membership.role === "admin")
       .flatMap((p) => (p.user.email ? [p.user.email] : [])),
@@ -358,7 +371,7 @@ export async function commentsForTask(taskId: string, isPublic: boolean): Promis
     msgId: comment.id,
     message: comment.message,
     time: isoTimestamp(comment.postedAt),
-    uid: author?.email || "",
+    uid: author?.displayName?.trim() || author?.email || "",
     authorImage: author ? avatarUrl(author) : "",
   }));
 }

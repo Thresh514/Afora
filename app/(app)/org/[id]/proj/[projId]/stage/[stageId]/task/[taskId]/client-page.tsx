@@ -31,6 +31,7 @@ import { RootState } from "@/lib/store/store";
 import { useDispatch, useSelector } from "react-redux";
 import { updateStatus } from "@/lib/store/features/stageStatus/stageStatusSlice";
 import TaskMainContent from "@/components/TaskMainContent";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 
 function TaskPage() {
   const params = useParams();
@@ -111,6 +112,7 @@ function TaskPage() {
     () => getTask(projId, stageId, taskId)
   );
   const task = taskData as Task;
+  const { getName: assigneeName } = useProfileAvatarMap(task?.assignee ? [task.assignee] : []);
 
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
@@ -145,7 +147,7 @@ function TaskPage() {
                       <div className="flex items-center space-x-2 bg-muted rounded-lg px-3 py-2">
                         <User className="h-4 w-4" />
                         <span className="font-medium">Assigned to:</span>
-                        <span>{task?.assignee || "Unassigned"}</span>
+                        <span>{task?.assignee ? assigneeName(task.assignee) : "Unassigned"}</span>
                       </div>
                       <div className="flex items-center space-x-2 bg-muted rounded-lg px-3 py-2">
                         <Calendar className="h-4 w-4" />

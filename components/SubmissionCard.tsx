@@ -10,6 +10,7 @@ import { getTaskFiles } from "@/lib/client-queries";
 import { prepareTaskFileUpload, finishTaskFileUpload } from "@/actions/files";
 import { invalidateWorkspace, useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
 import { useUser } from "@/lib/auth-client";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 
 interface FileItem {
   id: string;
@@ -35,6 +36,7 @@ const SubmissionCard = ({
   taskLocked: boolean;
 }) => {
   const { user } = useUser();
+  const { getName: assigneeName } = useProfileAvatarMap(task?.assignee ? [task.assignee] : []);
   const [files, setFiles] = useState<FileItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmittingPending, startSubmittingTransition] = useTransition();
@@ -275,7 +277,7 @@ const SubmissionCard = ({
                     </p>
                     <p className="text-muted-foreground text-xs">
                       {task?.assignee
-                        ? `Assigned to: ${task.assignee}`
+                        ? `Assigned to: ${assigneeName(task.assignee)}`
                         : "No one has been assigned to this task yet"}
                     </p>
                     <p className="text-muted-foreground text-xs">

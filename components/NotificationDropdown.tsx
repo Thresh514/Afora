@@ -50,8 +50,12 @@ export default function NotificationDropdown() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative text-foreground">
-          <Bell className="h-8 w-8" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative size-9 rounded-full text-foreground [&_svg]:size-5"
+        >
+          <Bell className="size-5" />
           {unreadCount > 0 && (
             <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white">
               {unreadCount > 9 ? "9+" : unreadCount}
@@ -59,17 +63,17 @@ export default function NotificationDropdown() {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0" align="end" sideOffset={8}>
-        <div className="flex items-center justify-between border-b px-4 py-3">
-          <h3 className="font-semibold">Notifications</h3>
+      <PopoverContent className="w-[26rem] p-0" align="end" sideOffset={8}>
+        <div className="flex items-center justify-between border-b px-5 py-4">
+          <h3 className="text-lg font-semibold">Notifications</h3>
           {unreadCount > 0 && (
-            <span className="text-xs text-muted-foreground">{unreadCount} unread</span>
+            <span className="text-sm text-muted-foreground">{unreadCount} unread</span>
           )}
         </div>
-        <ScrollArea className="h-[280px]">
+        <ScrollArea className="h-[360px]">
           <div className="space-y-0">
             {notifications.length === 0 ? (
-              <div className="p-4 text-center text-sm text-muted-foreground">
+              <div className="flex h-[360px] items-center justify-center px-6 text-center text-base text-muted-foreground">
                 No notifications yet
               </div>
             ) : (
@@ -78,7 +82,7 @@ export default function NotificationDropdown() {
                 return (
                   <div
                     key={notification.id}
-                    className={`flex items-start gap-3 border-b p-3 last:border-b-0 transition-colors ${
+                    className={`flex items-start gap-3 border-b px-5 py-4 last:border-b-0 transition-colors ${
                       notification.read ? "bg-background" : "bg-muted/50"
                     } hover:bg-muted/80 cursor-default`}
                     onClick={
@@ -108,7 +112,7 @@ export default function NotificationDropdown() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-medium truncate">{notification.title}</p>
+                        <p className="truncate text-base font-medium">{notification.title}</p>
                         {!notification.read && (
                           <button
                             onClick={(e) => {
@@ -122,10 +126,10 @@ export default function NotificationDropdown() {
                           </button>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
+                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                         {notification.description}
                       </p>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {new Date(notification.time).toLocaleString()}
                       </span>
                     </div>
@@ -135,11 +139,11 @@ export default function NotificationDropdown() {
             )}
           </div>
         </ScrollArea>
-        <div className="border-t p-2">
+        <div className="border-t p-3">
           <Link
             href="/notifications"
             onClick={() => setOpen(false)}
-            className="block w-full rounded-md px-3 py-2 text-center text-sm font-medium text-brand hover:bg-muted"
+            className="block w-full rounded-md px-3 py-2.5 text-center text-sm font-medium text-brand hover:bg-muted"
           >
             View all notifications
           </Link>

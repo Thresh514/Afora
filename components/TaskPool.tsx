@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
+import PersonProfileButton from "@/components/PersonProfileButton";
 import { Task, TaskPoolStats } from "@/types/types";
 import {
   Trophy,
@@ -46,7 +47,11 @@ const TaskPool: React.FC<TaskPoolProps> = ({
     () => [...new Set(tasks.map((t) => t.assignee).filter((e): e is string => Boolean(e)))],
     [tasks]
   );
-  const { getUrl: assigneeAvatarUrl } = useProfileAvatarMap(assigneeEmails);
+  const {
+    getUrl: assigneeAvatarUrl,
+    getName: assigneeName,
+    getInitial: assigneeInitial,
+  } = useProfileAvatarMap(assigneeEmails);
 
   // Calculate task pool statistics
   useEffect(() => {
@@ -145,7 +150,10 @@ const TaskPool: React.FC<TaskPoolProps> = ({
         );
       case "completed":
         return (
-          <Badge variant="outline" className="border-green-500/25 bg-green-500/10 text-green-800 dark:text-green-300">
+          <Badge
+            variant="outline"
+            className="border-green-500/25 bg-green-500/10 text-green-800 dark:text-green-300"
+          >
             Completed
           </Badge>
         );
@@ -186,19 +194,27 @@ const TaskPool: React.FC<TaskPoolProps> = ({
               <div className="text-sm text-muted-foreground">Total Tasks</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-green-700 dark:text-green-400">{stats.availableTasks}</div>
+              <div className="text-2xl font-bold text-green-700 dark:text-green-400">
+                {stats.availableTasks}
+              </div>
               <div className="text-sm text-muted-foreground">Available</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-yellow-700 dark:text-yellow-400">{stats.assignedTasks}</div>
+              <div className="text-2xl font-bold text-yellow-700 dark:text-yellow-400">
+                {stats.assignedTasks}
+              </div>
               <div className="text-sm text-muted-foreground">Assigned</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-green-700 dark:text-green-400">{stats.completedTasks}</div>
+              <div className="text-2xl font-bold text-green-700 dark:text-green-400">
+                {stats.completedTasks}
+              </div>
               <div className="text-sm text-muted-foreground">Completed</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-red-700 dark:text-red-400">{stats.overdueTasks}</div>
+              <div className="text-2xl font-bold text-red-700 dark:text-red-400">
+                {stats.overdueTasks}
+              </div>
               <div className="text-sm text-muted-foreground">Overdue</div>
             </div>
           </div>
@@ -249,7 +265,7 @@ const TaskPool: React.FC<TaskPoolProps> = ({
                   </div>
 
                   {task.assignee && (
-                    <div className="flex items-center gap-2 mt-2">
+                    <PersonProfileButton email={task.assignee} className="mt-2 gap-2">
                       <Avatar className="h-6 w-6 flex-shrink-0">
                         <AvatarImage
                           src={assigneeAvatarUrl(task.assignee) || undefined}
@@ -257,13 +273,13 @@ const TaskPool: React.FC<TaskPoolProps> = ({
                           className="object-cover"
                         />
                         <AvatarFallback className="text-xs">
-                          {task.assignee.charAt(0).toUpperCase()}
+                          {assigneeInitial(task.assignee)}
                         </AvatarFallback>
                       </Avatar>
                       <span className="text-sm text-muted-foreground truncate">
-                        {task.assignee}
+                        {assigneeName(task.assignee)}
                       </span>
-                    </div>
+                    </PersonProfileButton>
                   )}
                 </div>
 

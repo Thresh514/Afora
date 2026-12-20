@@ -68,10 +68,11 @@ const OrgHeader = ({ id }: OrgHeaderProps) => {
                              )}
                         */}
 
-            {/* Image Search Dialog */}
-            <div className="relative">
-              <ImageSearchDialog orgId={id} />
-            </div>
+            {userOrgData?.role === "admin" && (
+              <div className="relative">
+                <ImageSearchDialog orgId={id} />
+              </div>
+            )}
           </div>
 
           {/* Bottom Section */}

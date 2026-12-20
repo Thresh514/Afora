@@ -37,6 +37,12 @@ export async function setBgImage(...args: Parameters<typeof groups.setBgImage>) 
   return groups.setBgImage(...args);
 }
 
+export async function setAllowMemberTeamCreation(
+  ...args: Parameters<typeof groups.setAllowMemberTeamCreation>
+) {
+  return groups.setAllowMemberTeamCreation(...args);
+}
+
 export async function setUserOnboardingSurvey(
   ...args: Parameters<typeof users.setUserOnboardingSurvey>
 ) {

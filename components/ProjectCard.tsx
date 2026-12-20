@@ -27,6 +27,7 @@ interface ProjectCardProps {
   orgId: string;
   members?: string[];
   admins?: string[];
+  canDelete?: boolean;
 }
 
 const ProjectCard = ({
@@ -37,6 +38,7 @@ const ProjectCard = ({
   taskCounts,
   members = [],
   admins = [],
+  canDelete = false,
 }: ProjectCardProps) => {
   const router = useRouter();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -53,16 +55,16 @@ const ProjectCard = ({
       try {
         const result = await deleteProject(projId);
         if (result.success) {
-          toast.success("Project deleted successfully!");
+          toast.success("Team deleted successfully!");
           setIsDeleteDialogOpen(false);
-          // Refresh the page to update the project list
+          // Refresh the page to update the team list
           router.refresh();
         } else {
-          toast.error(result.message || "Failed to delete project");
+          toast.error(result.message || "Failed to delete team");
         }
       } catch (error) {
-        toast.error("Failed to delete project");
-        console.error("Delete project error:", error);
+        toast.error("Failed to delete team");
+        console.error("Delete team error:", error);
       }
     });
   };
@@ -81,37 +83,38 @@ const ProjectCard = ({
                   <span>{memberCount}</span>
                 </div>
 
-                {/* Three dot menu */}
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground hover:bg-accent"
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Portal>
-                    <DropdownMenu.Content
-                      align="start"
-                      side="left"
-                      className="workspace-float z-50 min-w-[8rem] overflow-hidden rounded-md border border-border/80 bg-popover p-1 text-popover-foreground animate-in slide-in-from-right-2"
-                    >
-                      <DropdownMenu.Item
-                        className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm text-destructive outline-none transition-colors hover:bg-destructive/10 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setIsDeleteDialogOpen(true);
-                        }}
+                {canDelete && (
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground hover:bg-accent"
+                        onClick={(e) => e.preventDefault()}
                       >
-                        <Trash className="mr-2 h-4 w-4" />
-                        Delete Project
-                      </DropdownMenu.Item>
-                    </DropdownMenu.Content>
-                  </DropdownMenu.Portal>
-                </DropdownMenu.Root>
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Portal>
+                      <DropdownMenu.Content
+                        align="start"
+                        side="left"
+                        className="workspace-float z-50 min-w-[8rem] overflow-hidden rounded-md border border-border/80 bg-popover p-1 text-popover-foreground animate-in slide-in-from-right-2"
+                      >
+                        <DropdownMenu.Item
+                          className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm text-destructive outline-none transition-colors hover:bg-destructive/10 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setIsDeleteDialogOpen(true);
+                          }}
+                        >
+                          <Trash className="mr-2 h-4 w-4" />
+                          Delete Team
+                        </DropdownMenu.Item>
+                      </DropdownMenu.Content>
+                    </DropdownMenu.Portal>
+                  </DropdownMenu.Root>
+                )}
               </div>
               <h2 className="font-app-display text-xl text-foreground mb-1 group-hover:text-brand transition-colors">
                 {projectName}
@@ -152,30 +155,31 @@ const ProjectCard = ({
         </CardContent>
       </Card>
 
-      {/* Delete Project Dialog */}
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the project &quot;
-              {projectName}&quot; and all its stages and tasks.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setIsDeleteDialogOpen(false)}
-              disabled={isPending}
-            >
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={handleDeleteProject} disabled={isPending}>
-              {isPending ? "Deleting..." : "Delete"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {canDelete && (
+        <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the team &quot;
+                {projectName}&quot; and all its stages and tasks.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setIsDeleteDialogOpen(false)}
+                disabled={isPending}
+              >
+                Cancel
+              </Button>
+              <Button variant="destructive" onClick={handleDeleteProject} disabled={isPending}>
+                {isPending ? "Deleting..." : "Delete"}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </a>
   );
 };

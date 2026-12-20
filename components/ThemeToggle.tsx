@@ -16,9 +16,9 @@ export default function ThemeToggle() {
     return (
       <button
         aria-label="Toggle theme"
-        className="rounded-full border border-border bg-card p-2.5 text-foreground transition hover:bg-accent"
+        className="inline-flex size-9 items-center justify-center rounded-full bg-card text-foreground transition hover:bg-accent"
       >
-        <Sun className="h-4 w-4" />
+        <Sun className="size-5" />
       </button>
     );
   }
@@ -29,9 +29,9 @@ export default function ThemeToggle() {
     <button
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="rounded-full border border-border bg-card p-2 text-foreground transition hover:bg-accent hover:text-accent-foreground"
+      className="inline-flex size-9 items-center justify-center rounded-full bg-card text-foreground transition hover:bg-accent hover:text-accent-foreground"
     >
-      {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+      {isDark ? <Sun className="size-5" /> : <Moon className="size-5" />}
     </button>
   );
 }

@@ -8,7 +8,12 @@ export function normalizeMemberEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
-/** Loads profile image URLs for the given emails (batched server-side). */
+export function displayPersonName(name: string | undefined, email: string) {
+  const trimmed = name?.trim();
+  return trimmed || email;
+}
+
+/** Loads profile image URLs and display names for the given emails (batched server-side). */
 export function useProfileAvatarMap(emails: string[]) {
   const stableKey = useMemo(() => {
     const unique = [
@@ -21,8 +26,12 @@ export function useProfileAvatarMap(emails: string[]) {
     getProfileAvatarUrlsByEmails(stableKey.split("|"))
   );
   const map: Record<string, string> = result?.success ? result.urls : {};
+  const names: Record<string, string> =
+    result?.success && "names" in result && result.names ? result.names : {};
 
   const getUrl = (email: string) => map[normalizeMemberEmail(email)] || "";
+  const getName = (email: string) => displayPersonName(names[normalizeMemberEmail(email)], email);
+  const getInitial = (email: string) => getName(email).charAt(0).toUpperCase() || "?";
 
-  return { map, getUrl };
+  return { map, names, getUrl, getName, getInitial };
 }

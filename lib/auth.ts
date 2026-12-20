@@ -1,12 +1,29 @@
 import "server-only";
 import { linkGoogleIdentity } from "@/lib/server/data/identities";
-import { findUser, findUserById, uuidPattern } from "@/lib/server/data/workspace";
+import { avatarUrl, findUser, findUserById, uuidPattern } from "@/lib/server/data/workspace";
 import { getServerSession, type NextAuthOptions } from "next-auth";
 import GoogleProvider, { type GoogleProfile } from "next-auth/providers/google";
 import { users } from "@/database/postgres/drizzle-schema";
 
-function profileImage(profile: typeof users.$inferSelect) {
-  return profile.avatarObjectId ? `/api/files/${profile.avatarObjectId}` : profile.avatarUrl || "";
+function applyProfile(
+  token: {
+    sub?: string;
+    email?: string | null;
+    name?: string | null;
+    picture?: string | null;
+    gender?: string;
+    demographic?: string;
+    portfolioUrl?: string;
+  },
+  profile: typeof users.$inferSelect
+) {
+  token.sub = profile.id;
+  token.email = profile.email;
+  token.name = profile.displayName;
+  token.picture = avatarUrl(profile);
+  token.gender = profile.gender || undefined;
+  token.demographic = profile.demographic || undefined;
+  token.portfolioUrl = profile.portfolioUrl || undefined;
 }
 
 export const authOptions: NextAuthOptions = {
@@ -28,7 +45,7 @@ export const authOptions: NextAuthOptions = {
         !!google.sub
       );
     },
-    async jwt({ token, account, user, trigger }) {
+    async jwt({ token, account, user }) {
       if (account?.provider === "google" && user?.email) {
         const email = user.email.trim().toLowerCase();
         const profile = await linkGoogleIdentity(
@@ -37,25 +54,13 @@ export const authOptions: NextAuthOptions = {
           user.name,
           user.image
         );
-        token.sub = profile.id;
-        token.email = profile.email;
-        token.name = profile.displayName;
-        token.picture = profileImage(profile);
-        token.gender = profile.gender || undefined;
-        token.demographic = profile.demographic || undefined;
-      } else if (trigger === "update" && token.email) {
+        applyProfile(token, profile);
+      } else if (token.email) {
         const profile =
           token.sub && uuidPattern.test(token.sub)
             ? await findUserById(token.sub)
             : await findUser(token.email);
-        if (profile) {
-          token.sub = profile.id;
-          token.email = profile.email;
-          token.name = profile.displayName;
-          token.picture = profileImage(profile);
-          token.gender = profile.gender || undefined;
-          token.demographic = profile.demographic || undefined;
-        }
+        if (profile) applyProfile(token, profile);
       }
       return token;
     },
@@ -67,6 +72,7 @@ export const authOptions: NextAuthOptions = {
         image: token.picture ?? "",
         gender: token.gender,
         demographic: token.demographic,
+        portfolioUrl: token.portfolioUrl,
       };
       return session;
     },

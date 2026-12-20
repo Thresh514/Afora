@@ -25,6 +25,7 @@ export const deleteTask = mutation(server.deleteTask);
 export const updateTask = mutation(server.updateTask);
 export const updateProjectTitle = mutation(server.updateProjectTitle);
 export const setBgImage = mutation(server.setBgImage);
+export const setAllowMemberTeamCreation = mutation(server.setAllowMemberTeamCreation);
 export const assignTask = mutation(server.assignTask);
 export const reassignTask = mutation(server.reassignTask);
 export const unassignTask = mutation(server.unassignTask);

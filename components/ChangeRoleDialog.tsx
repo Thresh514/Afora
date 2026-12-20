@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { changeProjectMemberRole } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { UserCog } from "lucide-react";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 
 interface ChangeRoleDialogProps {
   projId: string;
@@ -33,6 +34,7 @@ export default function ChangeRoleDialog({
 }: ChangeRoleDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const { getName: memberName } = useProfileAvatarMap([memberEmail]);
   const [selectedRole, setSelectedRole] = useState<"admin" | "member">(currentRole);
 
   const handleChangeRole = async () => {
@@ -83,8 +85,8 @@ export default function ChangeRoleDialog({
             Change Group Member Role
           </DialogTitle>
           <DialogDescription>
-            Change the role for <strong>{memberEmail}</strong> in this group. This applies across
-            its teams.
+            Change the role for <strong>{memberName(memberEmail)}</strong> in this group. This
+            applies across its teams.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

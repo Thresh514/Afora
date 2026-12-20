@@ -56,7 +56,7 @@ function NewOrgButton({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Create a New Group</DialogTitle>
-          <DialogDescription>Enter the group details</DialogDescription>
+          <DialogDescription className="sr-only">Create a New Group</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 py-4">

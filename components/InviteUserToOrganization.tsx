@@ -65,7 +65,7 @@ function InviteUser(props: InviteUserProps) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Invite a user to your group</DialogTitle>
-            <DialogDescription>Enter the email of the user you want to invite.</DialogDescription>
+            <DialogDescription className="sr-only">Invite a user to your group</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleInvite} className="flex gap-2">
             <Input

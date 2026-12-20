@@ -27,6 +27,7 @@ const routes: Route[] = [
     "users/avatars",
     (_, search) => users.getProfileAvatarUrlsByEmails(search.getAll("email").slice(0, 100)),
   ],
+  ["users/profile", (_, search) => users.getPublicProfile(search.get("email") || "")],
   ["groups/:group", ([group]) => queries.getGroup(group)],
   ["groups/:group/membership", ([group]) => queries.getMyGroupMembership(group)],
   ["groups/:group/teams", ([group]) => queries.getGroupTeams(group)],

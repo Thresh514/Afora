@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,9 @@ import { invalidateWorkspace } from "@/hooks/useWorkspaceQuery";
 import { TeamCompatibilityAnalysis, TeamScoreCardProps } from "@/types/types";
 import { toast } from "sonner";
 import LoadingOverlay from "./LoadingOverlay";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import PersonProfileButton from "@/components/PersonProfileButton";
 
 const TeamScoreCard = ({
   members,
@@ -20,6 +23,15 @@ const TeamScoreCard = ({
   const [analysis, setAnalysis] = useState<TeamCompatibilityAnalysis | null>(initialAnalysis);
   const [isPending, startTransition] = useTransition();
   const [analysisTime, setAnalysisTime] = useState<Date | null>(lastAnalysisTime);
+  const analysisEmails = useMemo(
+    () => [...members, ...(analysis?.member_analyses || []).map((member) => member.member_email)],
+    [analysis?.member_analyses, members]
+  );
+  const {
+    getUrl: memberAvatarUrl,
+    getName: memberName,
+    getInitial: memberInitial,
+  } = useProfileAvatarMap(analysisEmails);
 
   // 当 props 更新时同步状态
   useEffect(() => {
@@ -118,10 +130,8 @@ const TeamScoreCard = ({
               {projectFilter ? "Team Compatibility Analysis" : "Team Compatibility Analysis"}
             </CardTitle>
             <CardDescription>
-              Analyze team&apos;s overall compatibility and collaboration potential based on member
-              onboarding surveys.
-              <div className="mt-2 text-sm text-amber-600 font-medium">
-                ⚠️ All team members must complete both app onboarding and project onboarding surveys
+              <div className="text-sm text-amber-600 font-medium">
+                All team members must complete both app onboarding and project onboarding surveys
                 before analysis can proceed.
               </div>
               {analysisTime && (
@@ -354,17 +364,28 @@ const TeamScoreCard = ({
                     </h4>
                     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
                       {analysis.member_analyses.map((member) => (
-                        <div
-                          key={member.member_email}
-                          className="rounded-lg bg-muted/50 p-4"
-                        >
+                        <div key={member.member_email} className="rounded-lg bg-muted/50 p-4">
                           <div className="mb-3 flex items-center justify-between">
-                            <div>
-                              <h5 className="font-medium text-foreground">{member.member_email}</h5>
-                              <Badge variant="outline" className="mt-1 text-xs">
-                                {member.role_suggestion}
-                              </Badge>
-                            </div>
+                            <PersonProfileButton email={member.member_email} className="gap-3">
+                              <Avatar className="h-10 w-10">
+                                <AvatarImage
+                                  src={memberAvatarUrl(member.member_email) || undefined}
+                                  alt=""
+                                  className="object-cover"
+                                />
+                                <AvatarFallback>
+                                  {memberInitial(member.member_email)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <h5 className="font-medium text-foreground">
+                                  {memberName(member.member_email)}
+                                </h5>
+                                <Badge variant="outline" className="mt-1 text-xs">
+                                  {member.role_suggestion}
+                                </Badge>
+                              </div>
+                            </PersonProfileButton>
                             <div className="text-right">
                               {(() => {
                                 const memberScore = curveScore(

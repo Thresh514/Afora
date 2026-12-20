@@ -3,6 +3,32 @@ import { and, eq, sql } from "drizzle-orm";
 import { getNeonDb } from "@/lib/neon/db";
 import { authIdentities, notifications, users } from "@/database/postgres/drizzle-schema";
 
+function googleAvatarUrl(url?: string | null) {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".googleusercontent.com"))
+      return url;
+    parsed.search = "";
+    return `${parsed.origin}${parsed.pathname.replace(/=s\d+-c$/, "")}=s256-c`;
+  } catch {
+    return url;
+  }
+}
+
+function nextAvatarUrl(
+  existing: { avatarObjectId: string | null; avatarUrl: string | null },
+  googleUrl?: string | null
+) {
+  if (existing.avatarObjectId) return existing.avatarUrl;
+  const incoming = googleAvatarUrl(googleUrl);
+  const current = existing.avatarUrl;
+  if (!current) return incoming;
+  if (current.startsWith("https://img.clerk.com/")) return incoming || current;
+  if (current.includes("googleusercontent.com")) return incoming || current;
+  return current;
+}
+
 export async function linkGoogleIdentity(
   email: string,
   providerSubject: string,
@@ -28,7 +54,11 @@ export async function linkGoogleIdentity(
     if (!existing) {
       const [inserted] = await tx
         .insert(users)
-        .values({ email, displayName: displayName || email, avatarUrl: avatarUrl || null })
+        .values({
+          email,
+          displayName: displayName || email,
+          avatarUrl: googleAvatarUrl(avatarUrl),
+        })
         .onConflictDoNothing({ target: users.email })
         .returning();
       existing = inserted || (await tx.query.users.findFirst({ where: eq(users.email, email) }));
@@ -59,11 +89,7 @@ export async function linkGoogleIdentity(
         email,
         profileState: "profile",
         displayName: existing.displayName || displayName || email,
-        avatarUrl:
-          existing.avatarObjectId ||
-          (existing.avatarUrl && !existing.avatarUrl.startsWith("https://img.clerk.com/"))
-            ? existing.avatarUrl
-            : avatarUrl || null,
+        avatarUrl: nextAvatarUrl(existing, avatarUrl),
         updatedAt: new Date().toISOString(),
       })
       .where(eq(users.id, existing.id))

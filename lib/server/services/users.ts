@@ -8,6 +8,27 @@ import { OnboardingPayload } from "@/types/types";
 import { requireUser } from "@/lib/server/authorization";
 import { perform, uniqueEmails } from "./shared";
 
+export async function getPublicProfile(email: string) {
+  return perform(async () => {
+    const actor = await requireUser();
+    const memberships = await getUserMemberships(actor.id);
+    const accessible = new Set([actor.id]);
+    const shared = await getSharedUserIds(memberships.map((m) => m.groupId));
+    shared.forEach((p) => accessible.add(p.id));
+    const [profile] = await findUsersByEmail(uniqueEmails([email]));
+    if (!profile?.email || !accessible.has(profile.id)) throw new Error("Profile not found");
+    return {
+      email: profile.email,
+      displayName: profile.displayName?.trim() || profile.email,
+      avatarUrl: avatarUrl(profile),
+      gender: profile.gender || "",
+      demographic: profile.demographic || "",
+      portfolioUrl: profile.portfolioUrl || "",
+      verified: profile.profileState === "profile",
+    };
+  });
+}
+
 export async function getProfileAvatarUrlsByEmails(emails: string[]) {
   return perform(async () => {
     const user = await requireUser();
@@ -16,10 +37,10 @@ export async function getProfileAvatarUrlsByEmails(emails: string[]) {
     const shared = await getSharedUserIds(memberships.map((m) => m.groupId));
     shared.forEach((p) => accessible.add(p.id));
     const rows = await findUsersByEmail(uniqueEmails(emails).slice(0, 100));
+    const visible = rows.filter((p) => p.email && accessible.has(p.id));
     return {
-      urls: Object.fromEntries(
-        rows.filter((p) => p.email && accessible.has(p.id)).map((p) => [p.email!, avatarUrl(p)])
-      ),
+      urls: Object.fromEntries(visible.map((p) => [p.email!, avatarUrl(p)])),
+      names: Object.fromEntries(visible.map((p) => [p.email!, p.displayName?.trim() || p.email!])),
     };
   });
 }

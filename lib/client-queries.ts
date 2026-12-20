@@ -37,6 +37,9 @@ function query<F extends (...args: never[]) => Promise<unknown>>(
 export const getMyGroups = query<typeof queries.getMyGroups>(() => "me/groups");
 export const getMyTeams = query<typeof queries.getMyTeams>(() => "me/teams");
 export const getMyProfile = query<typeof queries.getMyProfile>(() => "me/profile");
+export const getPublicProfile = query<typeof users.getPublicProfile>((email) =>
+  withSearch("users/profile", "email", email)
+);
 export const getIsGroupAdmin = query<typeof queries.getIsGroupAdmin>(() => "me/group-admin");
 export const getMyNotifications = query<typeof notifications.getMyNotifications>(
   () => "me/notifications"
@@ -68,6 +71,10 @@ export async function getProfileAvatarUrlsByEmails(emails: string[]) {
   return {
     success: true as const,
     urls: Object.assign({} as Record<string, string>, ...results.map((r) => r.urls)),
+    names: Object.assign(
+      {} as Record<string, string>,
+      ...results.map((r) => ("names" in r && r.names ? r.names : {}))
+    ),
   };
 }
 export const getGroup = query<typeof queries.getGroup>((group) => groupPath(group));

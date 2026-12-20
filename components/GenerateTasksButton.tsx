@@ -209,13 +209,7 @@ const GenerateTasksButton = ({
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Generate Tasks</DialogTitle>
-            {generatedOutput ? (
-              <DialogDescription>Confirm the tasks structure generated.</DialogDescription>
-            ) : (
-              <DialogDescription>
-                Generate the stages and tasks roadmap in one click!
-              </DialogDescription>
-            )}
+            <DialogDescription className="sr-only">Generate Tasks</DialogDescription>
           </DialogHeader>
 
           {/* Task Generation Error Display */}

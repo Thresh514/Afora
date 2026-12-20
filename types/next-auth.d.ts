@@ -10,6 +10,7 @@ declare module "next-auth" {
       image: string;
       gender?: string;
       demographic?: string;
+      portfolioUrl?: string;
     };
   }
 }
@@ -18,5 +19,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     gender?: string;
     demographic?: string;
+    portfolioUrl?: string;
   }
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "afora"."users" ADD COLUMN "portfolio_url" text;

@@ -18,7 +18,8 @@ const CommentView = ({ comment }: { comment: Comment }) => {
       {pfp ? (
         <Image
           src={pfp}
-          unoptimized={Boolean(pfp.startsWith("/api/files/"))}
+          unoptimized={Boolean(pfp.startsWith("/api/"))}
+          referrerPolicy="no-referrer"
           alt="User profile image"
           width={40}
           height={40}

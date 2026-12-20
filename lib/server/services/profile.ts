@@ -5,6 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireUser } from "@/lib/server/authorization";
 import { storeFile } from "@/lib/neon/files";
+import { normalizePortfolioUrl } from "@/lib/portfolio-url";
 
 const profileSchema = z.object({
   displayName: z.string().trim().min(1).max(120).optional(),
@@ -12,16 +13,25 @@ const profileSchema = z.object({
   demographic: z
     .enum(["Middle/High School Student", "College Student", "Professional", "Personal"])
     .optional(),
+  portfolioUrl: z.string().trim().max(500).optional(),
 });
 
 export async function updateUserProfile(input: {
   displayName?: string;
   gender?: string;
   demographic?: string;
+  portfolioUrl?: string;
 }) {
   const actor = await requireUser();
   const profile = profileSchema.parse(input);
-  await updateUser(actor.id, { ...profile, updatedAt: new Date().toISOString() });
+  const { portfolioUrl, ...rest } = profile;
+  await updateUser(actor.id, {
+    ...rest,
+    ...(portfolioUrl !== undefined
+      ? { portfolioUrl: normalizePortfolioUrl(portfolioUrl) || null }
+      : {}),
+    updatedAt: new Date().toISOString(),
+  });
 }
 export async function updateUserAvatar(formData: FormData | null) {
   const actor = await requireUser();

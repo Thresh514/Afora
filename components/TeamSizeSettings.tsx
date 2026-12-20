@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -58,64 +57,48 @@ export default function TeamSizeSettings({
     }
   }
 
+  if (!canEdit) return null;
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Team Size</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          This capacity is used by Smart Matching and when adding members. Changes apply only after
-          you save.
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          {memberCount} / {savedSize} members
-        </p>
-        {canEdit ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Select
-              value={draftSize.toString()}
-              onValueChange={(value) => {
-                const next = Number.parseInt(value, 10);
-                if (!Number.isNaN(next)) setDraftSize(next);
-              }}
-              disabled={isSaving}
-            >
-              <SelectTrigger className="w-24" aria-label="Team size">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {options.map((size) => (
-                  <SelectItem key={size} value={size.toString()}>
-                    {size}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button size="sm" disabled={!dirty || isSaving} onClick={save}>
-              {isSaving ? "Saving..." : "Save"}
-            </Button>
-            {dirty && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={isSaving}
-                onClick={() => setDraftSize(savedSize)}
-              >
-                Cancel
-              </Button>
-            )}
-          </div>
-        ) : (
-          <p className="text-sm font-medium">{savedSize}</p>
-        )}
-        {canEdit && dirty && draftSize < memberCount && (
-          <p className="text-sm text-muted-foreground">
-            This team already has {memberCount} members. Saving a smaller size will block new
-            additions until the team is within capacity.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-muted-foreground">Capacity</span>
+      <Select
+        value={draftSize.toString()}
+        onValueChange={(value) => {
+          const next = Number.parseInt(value, 10);
+          if (!Number.isNaN(next)) setDraftSize(next);
+        }}
+        disabled={isSaving}
+      >
+        <SelectTrigger className="h-8 w-16" aria-label="Team capacity">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((size) => (
+            <SelectItem key={size} value={size.toString()}>
+              {size}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {dirty && (
+        <>
+          <Button size="sm" disabled={isSaving} onClick={save}>
+            {isSaving ? "Saving..." : "Save"}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={isSaving}
+            onClick={() => setDraftSize(savedSize)}
+          >
+            Cancel
+          </Button>
+        </>
+      )}
+      {dirty && draftSize < memberCount && (
+        <span className="text-xs text-muted-foreground">Below current member count</span>
+      )}
+    </div>
   );
 }

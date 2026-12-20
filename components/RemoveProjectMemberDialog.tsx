@@ -16,6 +16,7 @@ import { Button } from "./ui/button";
 import { removeProjectMember } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { UserMinus, AlertTriangle } from "lucide-react";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 
 interface RemoveProjectMemberDialogProps {
   projId: string;
@@ -33,6 +34,7 @@ export default function RemoveProjectMemberDialog({
 }: RemoveProjectMemberDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const { getName: memberName } = useProfileAvatarMap([memberEmail]);
 
   const handleRemoveMember = async () => {
     startTransition(async () => {
@@ -74,8 +76,8 @@ export default function RemoveProjectMemberDialog({
             Remove Team Member
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to remove <strong>{memberEmail}</strong> from your team? This
-            action cannot be undone.
+            Are you sure you want to remove <strong>{memberName(memberEmail)}</strong> from your
+            team? This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

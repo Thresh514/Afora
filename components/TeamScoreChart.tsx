@@ -12,15 +12,19 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TeamCompatibilityAnalysis } from "@/types/types";
 import { useCssColor } from "@/hooks/useCssColor";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 
 interface TeamScoreChartProps {
   analysis: TeamCompatibilityAnalysis;
 }
 
 const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
+  const { getName: memberName } = useProfileAvatarMap(
+    analysis.member_analyses.map((member) => member.member_email)
+  );
   const brand = useCssColor("--brand", "#24466F");
   const track = useCssColor("--border", "#E5E3DF");
   const mutedForeground = useCssColor("--muted-foreground", "#6B6D72");
@@ -61,7 +65,7 @@ const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
 
   // Prepare data for bar chart - each member's score
   const barData = analysis.member_analyses.map((member) => ({
-    name: member.member_email.split("@")[0], // Only show email prefix
+    name: memberName(member.member_email),
     score: member.compatibility_score,
     role: member.role_suggestion,
   }));
@@ -82,7 +86,6 @@ const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
       <Card>
         <CardHeader>
           <CardTitle>Team Overall Compatibility</CardTitle>
-          <CardDescription>Display team&apos;s overall compatibility score</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="h-64">
@@ -132,9 +135,6 @@ const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
       <Card>
         <CardHeader>
           <CardTitle>Member Compatibility Comparison</CardTitle>
-          <CardDescription>
-            Comparison of each member&apos;s compatibility score with the team
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="h-80">
@@ -198,14 +198,13 @@ const TeamScoreChart = ({ analysis }: TeamScoreChartProps) => {
       <Card>
         <CardHeader>
           <CardTitle>Team Skills Distribution</CardTitle>
-          <CardDescription>Distribution of core skills among team members</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
             {analysis.member_analyses.map((member) => (
               <div key={member.member_email} className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-sm">{member.member_email.split("@")[0]}</span>
+                  <span className="font-medium text-sm">{memberName(member.member_email)}</span>
                   <span className="text-xs text-muted-foreground">{member.role_suggestion}</span>
                 </div>
                 <div className="flex flex-wrap gap-1">

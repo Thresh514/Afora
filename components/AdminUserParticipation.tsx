@@ -7,11 +7,11 @@ import { useParams } from "next/navigation";
 import { useUser } from "@/lib/auth-client";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { checkAdminUserParticipation } from "@/lib/client-queries";
 import { toggleAdminUserParticipation } from "@/lib/client-actions";
 import { toast } from "sonner";
-import { Users, UserCog } from "lucide-react";
+import { UserCog } from "lucide-react";
 
 export default function AdminUserParticipation() {
   const params = useParams();
@@ -65,36 +65,19 @@ export default function AdminUserParticipation() {
 
   return (
     <Card className="w-full">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <UserCog className="h-5 w-5 text-brand" />
-          Admin User Participation
-        </CardTitle>
-        <CardDescription>
-          As an admin, you can choose to also participate in user activities like task assignments
-          and team matching.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-center space-x-2">
-          <Switch
-            id="admin-user-participation"
-            checked={isParticipating}
-            onCheckedChange={handleToggle}
-            disabled={isUpdating}
-          />
-          <Label htmlFor="admin-user-participation" className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            {isParticipating
-              ? "Participating in user activities"
-              : "Admin-only mode (not participating in user activities)"}
+      <CardContent className="flex items-center justify-between gap-3 p-4">
+        <div className="flex items-center gap-2">
+          <UserCog className="h-4 w-4 text-brand" />
+          <Label htmlFor="admin-user-participation" className="text-sm font-medium">
+            {isParticipating ? "Joining assignments" : "Admin only"}
           </Label>
         </div>
-        {isParticipating && (
-          <p className="text-sm text-muted-foreground mt-2">
-            You will be included in task assignments, team matching, and other user activities.
-          </p>
-        )}
+        <Switch
+          id="admin-user-participation"
+          checked={isParticipating}
+          onCheckedChange={handleToggle}
+          disabled={isUpdating}
+        />
       </CardContent>
     </Card>
   );

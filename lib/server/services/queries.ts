@@ -94,6 +94,9 @@ export async function getMyProfile() {
     email: actor.email,
     userImage: avatarUrl(actor),
     displayName: actor.displayName,
+    gender: actor.gender || "",
+    demographic: actor.demographic || "",
+    portfolioUrl: actor.portfolioUrl || "",
     onboardingSurveyResponse: response ? appResponses(response) : undefined,
   };
 }

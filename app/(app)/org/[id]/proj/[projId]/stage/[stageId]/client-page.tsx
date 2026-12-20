@@ -403,9 +403,7 @@ function StagePage() {
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
               <DialogTitle>Swap Task Assignment</DialogTitle>
-              <DialogDescription>
-                Enter the email address of the person you want to assign this task to.
-              </DialogDescription>
+              <DialogDescription className="sr-only">Swap Task Assignment</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
@@ -458,7 +456,7 @@ function StagePage() {
           <AlertDialogContent className="w-full max-w-md">
             <AlertDialogHeader>
               <AlertDialogTitle>Create New Task</AlertDialogTitle>
-              <AlertDialogDescription>Enter the details for the new task.</AlertDialogDescription>
+              <AlertDialogDescription className="sr-only">Create New Task</AlertDialogDescription>
             </AlertDialogHeader>
             <div className="p-4 space-y-4">
               <div>

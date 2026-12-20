@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowRight, Loader2, Shuffle } from "lucide-react";
 import { Button } from "./ui/button";
 import {
@@ -21,6 +21,7 @@ import {
   type MatchingPreview,
   type MatchingSelection,
 } from "@/lib/smart-matching-draft";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 
 export default function SmartMatchingPreview({
   preview,
@@ -37,6 +38,25 @@ export default function SmartMatchingPreview({
   const [announcement, setAnnouncement] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const previewEmails = useMemo(
+    () => [
+      ...new Set([
+        ...preview.teams.flatMap((team) => team.currentMembers),
+        ...preview.preview.flatMap((item) => item.proposedNewMembers),
+        ...preview.remainingUnassignedMembers,
+        ...Object.values(draft.teams).flat(),
+        ...draft.unassigned,
+      ]),
+    ],
+    [
+      draft.teams,
+      draft.unassigned,
+      preview.preview,
+      preview.remainingUnassignedMembers,
+      preview.teams,
+    ]
+  );
+  const { getName: memberName } = useProfileAvatarMap(previewEmails);
 
   const suggestions = new Map(preview.preview.map((item) => [item.projectId, item]));
   const originallyUnassigned = new Set([
@@ -65,7 +85,7 @@ export default function SmartMatchingPreview({
     setDraft(next);
     setSelected(null);
     setError("");
-    setAnnouncement(`${selected.email} moved to ${title} in the preview.`);
+    setAnnouncement(`${memberName(selected.email)} moved to ${title} in the preview.`);
   }
 
   function memberRow(email: string, source: string | null, badge?: string) {
@@ -82,7 +102,7 @@ export default function SmartMatchingPreview({
             pressed ? "bg-brand/10 text-brand" : "hover:bg-muted"
           )}
         >
-          <span className="min-w-0 break-all">{email}</span>
+          <span className="min-w-0 break-all">{memberName(email)}</span>
           {badge && <span className="text-xs text-muted-foreground">{badge}</span>}
         </button>
       </li>
@@ -197,7 +217,7 @@ export default function SmartMatchingPreview({
           <div className="sticky -top-4 z-10 flex min-h-12 flex-wrap items-center justify-between gap-x-2 bg-background py-2 text-sm">
             <p role="status" className="min-w-0 break-all">
               {selected
-                ? `Selected: ${selected.email}. Choose a destination.`
+                ? `Selected: ${memberName(selected.email)}. Choose a destination.`
                 : "Select a member, then choose a destination."}
             </p>
             {selected && (

@@ -15,7 +15,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -29,15 +29,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { normalizePortfolioUrl } from "@/lib/portfolio-url";
 
 type ProfileInputs = {
   displayName: string;
   demographic: string;
   gender: string;
+  portfolioUrl: string;
 };
 
 /** Which profile row is in inline-edit mode (only one at a time). */
-type ProfileEditField = "name" | "gender" | "demographic";
+type ProfileEditField = "name" | "gender" | "demographic" | "portfolio";
 
 const GENDER_OPTIONS = ["Male", "Female", "Other"] as const;
 const DEMOGRAPHIC_OPTIONS = [
@@ -120,6 +122,7 @@ function SettingPage() {
       displayName: "",
       gender: "",
       demographic: "",
+      portfolioUrl: "",
     },
   });
 
@@ -134,6 +137,7 @@ function SettingPage() {
   const profileName = user?.name;
   const profileGender = user?.gender;
   const profileDemographic = user?.demographic;
+  const profilePortfolio = user?.portfolioUrl;
   const profileId = user?.id;
 
   useEffect(() => {
@@ -142,8 +146,9 @@ function SettingPage() {
       displayName: profileName || "",
       gender: profileGender || "",
       demographic: profileDemographic || "",
+      portfolioUrl: profilePortfolio || "",
     });
-  }, [profileId, profileName, profileGender, profileDemographic, reset]);
+  }, [profileId, profileName, profileGender, profileDemographic, profilePortfolio, reset]);
 
   const displayNameWatch = watch("displayName");
 
@@ -162,8 +167,10 @@ function SettingPage() {
       setProfileValue("displayName", user.name);
     } else if (profileEditField === "gender") {
       setProfileValue("gender", (user.gender as string) || "");
-    } else {
+    } else if (profileEditField === "demographic") {
       setProfileValue("demographic", (user.demographic as string) || "");
+    } else {
+      setProfileValue("portfolioUrl", user.portfolioUrl || "");
     }
     setProfileEditField(null);
   }, [user, profileEditField, setProfileValue]);
@@ -183,13 +190,25 @@ function SettingPage() {
 
     const currentGender = user.gender;
     const currentDemographic = user.demographic;
+    const currentPortfolio = user.portfolioUrl || "";
+    let nextPortfolio = "";
+    try {
+      nextPortfolio = normalizePortfolioUrl(data.portfolioUrl);
+    } catch {
+      toast.error("Enter a valid portfolio link");
+      return;
+    }
 
-    const updatedMetadata: Partial<Pick<ProfileInputs, "gender" | "demographic">> = {};
+    const updatedMetadata: Partial<Pick<ProfileInputs, "gender" | "demographic" | "portfolioUrl">> =
+      {};
     if (data.gender && data.gender !== currentGender) {
       updatedMetadata.gender = data.gender;
     }
     if (data.demographic && data.demographic !== currentDemographic) {
       updatedMetadata.demographic = data.demographic;
+    }
+    if (nextPortfolio !== currentPortfolio) {
+      updatedMetadata.portfolioUrl = nextPortfolio;
     }
 
     const hasMetaChanges = Object.keys(updatedMetadata).length > 0;
@@ -205,6 +224,9 @@ function SettingPage() {
         ...(nameChanged ? { displayName: trimmedName } : {}),
         ...(updatedMetadata.gender ? { gender: updatedMetadata.gender } : {}),
         ...(updatedMetadata.demographic ? { demographic: updatedMetadata.demographic } : {}),
+        ...(updatedMetadata.portfolioUrl !== undefined
+          ? { portfolioUrl: updatedMetadata.portfolioUrl }
+          : {}),
       });
       await refreshProfile();
       invalidateWorkspace();
@@ -399,9 +421,6 @@ function SettingPage() {
                 </h1>
                 <span className="hidden h-px flex-1 min-w-[3rem] bg-border sm:block" aria-hidden />
               </div>
-              <p className="max-w-md text-base leading-relaxed text-muted-foreground">
-                Profile, preferences, and tools that shape how you show up in teams.
-              </p>
             </div>
 
             <div
@@ -486,6 +505,13 @@ function SettingPage() {
               <User className="h-4 w-4 opacity-70" />
               Profile
             </TabsTrigger>
+            <TabsTrigger
+              value="preferences"
+              className="settings-display flex flex-1 justify-center gap-2 rounded-lg border border-transparent px-3 py-2.5 text-sm font-semibold data-[state=active]:bg-background lg:justify-start lg:border-l-[3px] lg:border-l-transparent lg:pl-3 lg:data-[state=active]:border-l-brand"
+            >
+              <Sparkles className="h-4 w-4 opacity-70" />
+              Preferences
+            </TabsTrigger>
             {isAdmin && (
               <TabsTrigger
                 value="admin"
@@ -508,9 +534,6 @@ function SettingPage() {
                     <User className="h-5 w-5 shrink-0 text-brand" aria-hidden />
                     Personal profile
                   </CardTitle>
-                  <CardDescription className="text-sm leading-relaxed text-muted-foreground">
-                    Your personal profile information.
-                  </CardDescription>
                 </CardHeader>
                 <CardContent className="p-0">
                   <section className="px-6 py-6 md:px-8" aria-labelledby="personal-profile-heading">
@@ -575,7 +598,6 @@ function SettingPage() {
                               {profileErrors.displayName.message}
                             </span>
                           )}
-                          <p className="text-xs text-muted-foreground">Shown across Afora.</p>
                         </div>
                         <dl className="space-y-4">
                           <div>
@@ -596,6 +618,71 @@ function SettingPage() {
                             </dd>
                           </div>
                         </dl>
+
+                        <div className="space-y-1.5">
+                          <Label
+                            htmlFor={
+                              profileEditField === "portfolio"
+                                ? "settings-portfolio-url"
+                                : undefined
+                            }
+                            className={fieldLabel}
+                          >
+                            Portfolio Page
+                          </Label>
+                          {profileEditField === "portfolio" ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Input
+                                id="settings-portfolio-url"
+                                type="text"
+                                inputMode="url"
+                                autoComplete="url"
+                                placeholder="linkedin.com/in/your-name"
+                                className="h-10 w-full min-w-0 max-w-md"
+                                {...register("portfolioUrl", {
+                                  validate: (value) => {
+                                    try {
+                                      normalizePortfolioUrl(value);
+                                      return true;
+                                    } catch {
+                                      return "Enter a valid link";
+                                    }
+                                  },
+                                })}
+                              />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="shrink-0 self-start text-muted-foreground sm:self-center"
+                                onClick={cancelProfileInlineEdit}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="min-h-9 max-w-[calc(100%-2.5rem)] truncate py-2 text-base font-medium leading-snug text-foreground">
+                                {watch("portfolioUrl")?.trim() || "Not set"}
+                              </p>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
+                                onClick={() => setProfileEditField("portfolio")}
+                                aria-label="Edit portfolio page"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
+                          {profileErrors.portfolioUrl && (
+                            <span className="text-sm text-destructive">
+                              {profileErrors.portfolioUrl.message}
+                            </span>
+                          )}
+                        </div>
 
                         {DEMO_SELECT_FIELDS.map(({ key, label, options, inputId }) => {
                           const isOpen = profileEditField === key;
@@ -667,35 +754,6 @@ function SettingPage() {
                         })}
                       </div>
 
-                      <div className="border-t border-border pt-6">
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                          <div className="min-w-0">
-                            <Label
-                              htmlFor="animation-switch"
-                              className="flex cursor-pointer items-center gap-2 text-base font-medium text-foreground"
-                            >
-                              <Sparkles
-                                className="h-4 w-4 shrink-0 text-muted-foreground"
-                                aria-hidden
-                              />
-                              Celebration animations
-                            </Label>
-                            <p className="mt-0.5 text-sm text-muted-foreground">
-                              {animationsEnabled
-                                ? "Confetti and task-complete animation on tasks, claims, and surveys."
-                                : "Effects are turned off."}
-                            </p>
-                          </div>
-                          <Switch
-                            id="animation-switch"
-                            checked={animationsEnabled}
-                            onCheckedChange={setAnimationsEnabled}
-                            disabled={animationLoading}
-                            className="shrink-0"
-                          />
-                        </div>
-                      </div>
-
                       <div className="flex justify-end border-t border-border pt-6">
                         <Button
                           type="submit"
@@ -711,6 +769,45 @@ function SettingPage() {
               </Card>
             </TabsContent>
 
+            <TabsContent value="preferences" className="mt-0 space-y-8 focus-visible:outline-none">
+              <Card
+                className="settings-enter overflow-hidden border border-border bg-card/90 backdrop-blur-sm"
+                style={{ animationDelay: "0.28s" }}
+              >
+                <CardHeader className="space-y-2 border-b border-border px-6 py-6 md:px-8">
+                  <CardTitle className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
+                    <Sparkles className="h-5 w-5 shrink-0 text-brand" aria-hidden />
+                    Preferences
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-6 py-6 md:px-8">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                    <div className="min-w-0">
+                      <Label
+                        htmlFor="animation-switch"
+                        className="flex cursor-pointer items-center gap-2 text-base font-medium text-foreground"
+                      >
+                        <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                        Celebration animations
+                      </Label>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {animationsEnabled
+                          ? "Confetti and task-complete animation on tasks, claims, and surveys."
+                          : "Effects are turned off."}
+                      </p>
+                    </div>
+                    <Switch
+                      id="animation-switch"
+                      checked={animationsEnabled}
+                      onCheckedChange={setAnimationsEnabled}
+                      disabled={animationLoading}
+                      className="shrink-0"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
             {isAdmin && (
               <TabsContent value="admin" className="mt-0 space-y-8 focus-visible:outline-none">
                 <Card
@@ -722,9 +819,6 @@ function SettingPage() {
                       <Settings className="h-5 w-5 text-brand" />
                       Admin participation
                     </CardTitle>
-                    <CardDescription className="text-base text-muted-foreground">
-                      Control how your admin role is included in matching and workflows.
-                    </CardDescription>
                   </CardHeader>
                   <CardContent className="pt-6">
                     <div className="divide-y divide-border rounded-lg border border-border">

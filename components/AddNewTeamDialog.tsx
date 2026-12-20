@@ -9,18 +9,20 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { FormEvent, useState, useTransition, useEffect } from "react";
+import { FormEvent, useState, useTransition, useEffect, useMemo } from "react";
 import { Button } from "./ui/button";
 import { createProject } from "@/lib/client-actions";
 import { toast } from "sonner";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Plus, X, Users, Search, Check } from "lucide-react";
+import { useProfileAvatarMap } from "@/hooks/useProfileAvatarMap";
 
 interface AddNewTeamDialogProps {
   orgId: string;
   totalProjects: number;
   onTeamCreated?: () => void;
+  fullWidth?: boolean;
 }
 
 interface InvitedMember {
@@ -32,6 +34,7 @@ export default function AddNewTeamDialog({
   orgId,
   totalProjects,
   onTeamCreated,
+  fullWidth = true,
 }: AddNewTeamDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -43,6 +46,7 @@ export default function AddNewTeamDialog({
   const [orgAdmins, setOrgAdmins] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<Set<string>>(new Set());
+  const { getName: memberName } = useProfileAvatarMap(orgMembers);
 
   // Fetch organization members
   useEffect(() => {
@@ -65,9 +69,10 @@ export default function AddNewTeamDialog({
   }, [isOpen, orgId]);
 
   // Filter search members
-  const filteredMembers = orgMembers.filter((member) =>
-    member.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredMembers = orgMembers.filter((member) => {
+    const query = searchQuery.toLowerCase();
+    return member.toLowerCase().includes(query) || memberName(member).toLowerCase().includes(query);
+  });
 
   // Toggle member selection
   const toggleMemberSelection = (email: string) => {
@@ -155,11 +160,7 @@ export default function AddNewTeamDialog({
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
           <Button
-            className={`w-full ${
-              totalProjects === 0
-                ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                : "bg-primary text-primary-foreground hover:bg-primary/90"
-            }`}
+            className={`${fullWidth ? "w-full" : ""} bg-primary text-primary-foreground hover:bg-primary/90`}
             size={totalProjects === 0 ? "default" : "sm"}
           >
             <Plus className="h-4 w-4 mr-2" />
@@ -169,9 +170,7 @@ export default function AddNewTeamDialog({
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Create New Team</DialogTitle>
-            <DialogDescription>
-              Enter project title and select team members without AI matching
-            </DialogDescription>
+            <DialogDescription className="sr-only">Create New Team</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleCreateTeam} className="space-y-4">
@@ -229,7 +228,7 @@ export default function AddNewTeamDialog({
                               <Check className="h-3 w-3 text-brand-foreground" />
                             )}
                           </div>
-                          <span className="text-sm font-medium">{member}</span>
+                          <span className="text-sm font-medium">{memberName(member)}</span>
                           {orgAdmins.includes(member) && (
                             <span className="text-xs bg-brand/10 text-brand px-2 py-1 rounded">
                               Admin
@@ -274,7 +273,7 @@ export default function AddNewTeamDialog({
                       className="flex items-center justify-between p-2 bg-muted rounded-md"
                     >
                       <div className="flex-1">
-                        <div className="text-sm font-medium">{member.email}</div>
+                        <div className="text-sm font-medium">{memberName(member.email)}</div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-muted-foreground">
                             {member.role === "admin" ? "Group Admin" : "Group Member"}

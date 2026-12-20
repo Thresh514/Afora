@@ -58,6 +58,7 @@ export type Organization = {
   members: string[];
   backgroundImage: string;
   role?: "admin" | "member";
+  allowMemberTeamCreation?: boolean;
 };
 
 // Group membership DTO with legacy route aliases

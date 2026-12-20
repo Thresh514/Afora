@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { removeProjectMember, addProjectMember } from "@/lib/client-actions";
 import Image from "next/image";
 import { useProfileAvatarMap, normalizeMemberEmail } from "@/hooks/useProfileAvatarMap";
+import PersonProfileButton from "@/components/PersonProfileButton";
 
 interface MemberListProps {
   admins: string[];
@@ -50,7 +51,8 @@ const MemberList = ({
     () => [...admins, ...members].filter(Boolean) as string[],
     [admins, members]
   );
-  const { map: profileAvatarByEmail } = useProfileAvatarMap(memberEmailsForAvatars);
+  const { map: profileAvatarByEmail, getName: memberName } =
+    useProfileAvatarMap(memberEmailsForAvatars);
 
   const adminsPfp = profileAvatarByEmail;
   const membersPfp = profileAvatarByEmail;
@@ -102,13 +104,21 @@ const MemberList = ({
   // 搜索过滤逻辑
   const filteredAdmins = useMemo(() => {
     if (!searchTerm.trim()) return admins;
-    return admins.filter((admin) => admin.toLowerCase().includes(searchTerm.toLowerCase()));
-  }, [admins, searchTerm]);
+    const query = searchTerm.toLowerCase();
+    return admins.filter(
+      (admin) =>
+        admin.toLowerCase().includes(query) || memberName(admin).toLowerCase().includes(query)
+    );
+  }, [admins, memberName, searchTerm]);
 
   const filteredMembers = useMemo(() => {
     if (!searchTerm.trim()) return members;
-    return members.filter((member) => member.toLowerCase().includes(searchTerm.toLowerCase()));
-  }, [members, searchTerm]);
+    const query = searchTerm.toLowerCase();
+    return members.filter(
+      (member) =>
+        member.toLowerCase().includes(query) || memberName(member).toLowerCase().includes(query)
+    );
+  }, [memberName, members, searchTerm]);
 
   const handleMemberMove = useCallback(
     async (memberEmail: string, fromProjectId: string | null, toProjectId: string | null) => {
@@ -158,11 +168,12 @@ const MemberList = ({
 
       return (
         <div className="group flex items-center justify-between rounded-xl border border-transparent bg-background p-4 transition-colors duration-200 hover:bg-muted">
-          <div className="flex items-center gap-3">
+          <PersonProfileButton email={memberEmail} className="gap-3">
             <div className="relative">
               <Image
                 src={imageSrc}
-                unoptimized={Boolean(imageSrc.startsWith("/api/files/"))}
+                unoptimized={Boolean(imageSrc.startsWith("/api/"))}
+                referrerPolicy="no-referrer"
                 alt="Avatar"
                 width={48}
                 height={48}
@@ -175,14 +186,14 @@ const MemberList = ({
               )}
             </div>
             <div className="flex flex-col">
-              <span className="font-medium text-foreground">{memberEmail}</span>
+              <span className="font-medium text-foreground">{memberName(memberEmail)}</span>
               {isAdmin && (
                 <Badge variant="secondary" className="text-xs w-fit mt-1">
                   Admin
                 </Badge>
               )}
             </div>
-          </div>
+          </PersonProfileButton>
 
           {showActions && userRole === "admin" && (
             <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">

@@ -1,0 +1,1 @@
+ALTER TABLE "afora"."groups" ADD COLUMN "allow_member_team_creation" boolean DEFAULT false NOT NULL;

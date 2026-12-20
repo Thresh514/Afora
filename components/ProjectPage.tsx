@@ -1,12 +1,18 @@
 "use client";
 
-import { getTeam, getStages } from "@/lib/client-queries";
+import { getTeam, getStages, getTeamTasks } from "@/lib/client-queries";
 import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
 import { useAuth, useUser } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 
-import { Project, Stage, teamCharterQuestions, TeamCompatibilityAnalysis } from "@/types/types";
+import {
+  Project,
+  Stage,
+  Task,
+  teamCharterQuestions,
+  TeamCompatibilityAnalysis,
+} from "@/types/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -42,7 +48,7 @@ import {
 import { AlertDialogTrigger } from "@radix-ui/react-alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@radix-ui/react-label";
-import { getProjectStats, getTeamAnalysis } from "@/lib/client-queries";
+import { getTeamAnalysis } from "@/lib/client-queries";
 import { setTeamCharter, updateProjectTitle, updateStages } from "@/lib/client-actions";
 import { HoverCard, HoverCardTrigger } from "@radix-ui/react-hover-card";
 import { HoverCardContent } from "@/components/ui/hover-card";
@@ -70,16 +76,7 @@ import ChangeRoleDialog from "./ChangeRoleDialog";
 import RemoveMemberDialog from "./RemoveMemberDialog";
 import ProUpgradeDialog from "./ProUpgradeDialog";
 import AdminUserParticipation from "./AdminUserParticipation";
-
-interface ProjectStats {
-  totalTasks: number;
-  completedTasks: number;
-  assignedTasks: number;
-  availableTasks: number;
-  overdueTasks: number;
-  completionRate: number;
-  stageCount?: number;
-}
+import PersonProfileButton from "./PersonProfileButton";
 
 const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
   const { isSignedIn, isLoaded } = useAuth();
@@ -127,11 +124,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
     }
   }, [isLoaded, isSignedIn, router]);
 
-  const [projectStats] = useWorkspaceQuery<ProjectStats | null>(`stats:${projId}`, async () => {
-    const result = await getProjectStats(projId);
-    if (!result.success) throw new Error(result.message);
-    return result.data || null;
-  });
+  const [teamTasks] = useWorkspaceQuery<Task[]>(`tasks:${projId}`, () => getTeamTasks(projId));
   const [analysisResult, analysisLoading] = useWorkspaceQuery(
     proj?.hasTeamAnalysis ? `analysis:${projId}` : null,
     async () => {
@@ -211,7 +204,38 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
     });
   }, [proj]);
 
-  const { getUrl: memberAvatarUrl } = useProfileAvatarMap(projectMembers);
+  const {
+    getUrl: memberAvatarUrl,
+    getName: memberName,
+    getInitial: memberInitial,
+  } = useProfileAvatarMap(projectMembers);
+
+  const memberTaskStatuses = useMemo(() => {
+    const tasks = teamTasks || [];
+    const currentEmail = user?.email?.toLowerCase() || "";
+    const visibleMembers = isAdmin
+      ? projectMembers
+      : projectMembers.filter((email) => email.toLowerCase() === currentEmail);
+    return visibleMembers.map((email) => {
+      const assignedTasks = tasks.filter(
+        (task) => (task.assignee || task.assigneeEmail || "").toLowerCase() === email.toLowerCase()
+      );
+      const completed = assignedTasks.filter(
+        (task) => task.isCompleted || task.status === "completed"
+      ).length;
+      const inProgress = assignedTasks.filter((task) => {
+        if (task.isCompleted || task.status === "completed") return false;
+        return task.status === "in_progress" || (task.progress || 0) > 0;
+      }).length;
+      return {
+        email,
+        assigned: assignedTasks.length,
+        notStarted: assignedTasks.length - completed - inProgress,
+        inProgress,
+        completed,
+      };
+    });
+  }, [isAdmin, projectMembers, teamTasks, user?.email]);
 
   // Early return for loading and error states
   if (stagesLoading || projLoading) {
@@ -498,56 +522,6 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
           </TabsList>
 
           <TabsContent value="roadmap" className="space-y-4">
-            {/* project stats card */}
-            {projectStats && (
-              <Card className="mb-6">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BarChart3 className="h-5 w-5 text-brand" />
-                    Team Statistics
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-6 gap-4">
-                    <div className="text-center flex flex-row items-center gap-2">
-                      <div className="text-sm text-muted-foreground">Total Tasks:</div>
-                      <div className="text-xl font-bold text-brand">{projectStats.totalTasks}</div>
-                    </div>
-                    <div className="text-center flex flex-row items-center gap-2">
-                      <div className="text-sm text-muted-foreground">Completed:</div>
-                      <div className="text-xl font-semibold text-green-700 dark:text-green-400">
-                        {projectStats.completedTasks}
-                      </div>
-                    </div>
-                    <div className="text-center flex flex-row items-center gap-2">
-                      <div className="text-sm text-muted-foreground">Assigned:</div>
-                      <div className="text-xl font-semibold text-yellow-700 dark:text-yellow-400">
-                        {projectStats.assignedTasks}
-                      </div>
-                    </div>
-                    <div className="text-center flex flex-row items-center gap-2">
-                      <div className="text-sm text-muted-foreground">Available:</div>
-                      <div className="text-xl font-bold text-muted-foreground">
-                        {projectStats.availableTasks}
-                      </div>
-                    </div>
-                    <div className="text-center flex flex-row items-center gap-2">
-                      <div className="text-sm text-muted-foreground">Overdue:</div>
-                      <div className="text-xl font-semibold text-red-700 dark:text-red-400">
-                        {projectStats.overdueTasks}
-                      </div>
-                    </div>
-                    <div className="text-center flex flex-row items-center gap-2">
-                      <div className="text-sm text-muted-foreground">Completion Rate:</div>
-                      <div className="text-xl font-bold text-brand">
-                        {projectStats.completionRate.toFixed(1)}%
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
             <div className="space-y-6">
               {stages.length === 0 ? (
                 <div className="bg-card rounded-lg border p-8 text-center space-y-6">
@@ -885,67 +859,67 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
           </TabsContent>
 
           <TabsContent value="team-analytics" className="space-y-6">
-            <TeamSizeSettings
-              projId={projId}
-              teamSize={typeof proj?.teamSize === "number" ? proj.teamSize : 3}
-              memberCount={projectMembers.length}
-              canEdit={isAdmin}
-            />
-            {/* Team Members Section */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <UsersIcon className="h-5 w-5 text-brand" />
-                    Team Members
-                  </CardTitle>
-                  {isAdmin && (
-                    <div className="flex items-center gap-2">
-                      <AddProjectMemberDialog
-                        projId={projId}
-                        onMemberAdded={() => {
-                          // Refresh the page to show new member
-                          window.location.reload();
-                        }}
-                      />
-                    </div>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                {projectMembers && projectMembers.length > 0 ? (
-                  <div className="flex flex-col gap-3">
-                    <div className="grid gap-3">
+            {isAdmin && <AdminUserParticipation />}
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <Card className="h-full">
+                <CardHeader className="pb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <UsersIcon className="h-5 w-5 text-brand" />
+                      Team Members
+                      <span className="text-sm font-normal text-muted-foreground">
+                        {projectMembers.length}
+                      </span>
+                    </CardTitle>
+                    {isAdmin && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <TeamSizeSettings
+                          projId={projId}
+                          teamSize={typeof proj?.teamSize === "number" ? proj.teamSize : 3}
+                          memberCount={projectMembers.length}
+                          canEdit={isAdmin}
+                        />
+                        <AddProjectMemberDialog
+                          projId={projId}
+                          onMemberAdded={() => {
+                            window.location.reload();
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {projectMembers && projectMembers.length > 0 ? (
+                    <div className="grid gap-2">
                       {projectMembers.map((member: string, index: number) => {
-                        // 检查是否是管理员（包括 admins 和 adminsAsUsers）
                         const isMemberAdmin = proj?.groupAdmins?.includes(member) || false;
                         return (
                           <div
                             key={index}
-                            className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors"
+                            className="flex items-center gap-3 rounded-lg bg-muted/50 px-3 py-2.5"
                           >
-                            <Avatar className="h-10 w-10">
-                              <AvatarImage
-                                src={memberAvatarUrl(member) || undefined}
-                                alt=""
-                                className="object-cover"
-                              />
-                              <AvatarFallback className="bg-accent text-accent-foreground font-medium">
-                                {member.charAt(0).toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1">
-                              <p className="font-medium text-foreground">{member}</p>
-                              <div className="flex items-center gap-2 mt-1">
-                                <Badge
-                                  variant={isMemberAdmin ? "default" : "secondary"}
-                                  className={`text-xs ${isMemberAdmin ? "bg-brand/10 text-brand" : ""}`}
-                                >
-                                  {isMemberAdmin ? "Group Admin" : "Team Member"}
-                                </Badge>
-                              </div>
-                            </div>
-                            {/* Only show dropdown menu for admins */}
+                            <PersonProfileButton email={member} className="min-w-0 flex-1 gap-3">
+                              <Avatar className="h-9 w-9">
+                                <AvatarImage
+                                  src={memberAvatarUrl(member) || undefined}
+                                  alt=""
+                                  className="object-cover"
+                                />
+                                <AvatarFallback className="bg-accent text-accent-foreground font-medium">
+                                  {memberInitial(member)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <p className="truncate text-sm font-medium text-foreground">
+                                {memberName(member)}
+                              </p>
+                            </PersonProfileButton>
+                            {isMemberAdmin && (
+                              <Badge className="bg-brand/10 text-brand hover:bg-brand/10">
+                                Admin
+                              </Badge>
+                            )}
                             {isAdmin && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
@@ -964,12 +938,11 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                                       memberEmail={member}
                                       currentRole={isMemberAdmin ? "admin" : "member"}
                                       onRoleChanged={() => {
-                                        // Refresh the page to show updated roles
                                         window.location.reload();
                                       }}
                                       trigger={
-                                        <div className="flex items-center w-full px-2 py-1.5 text-sm cursor-pointer hover:bg-muted rounded-sm">
-                                          <EditIcon className="h-4 w-4 mr-2" />
+                                        <div className="flex w-full cursor-pointer items-center rounded-sm px-2 py-1.5 text-sm hover:bg-muted">
+                                          <EditIcon className="mr-2 h-4 w-4" />
                                           Change Group Role
                                         </div>
                                       }
@@ -983,7 +956,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                                       setRemoveMemberDialogOpen(true);
                                     }}
                                   >
-                                    <Trash2 className="h-4 w-4 mr-2" />
+                                    <Trash2 className="mr-2 h-4 w-4" />
                                     Remove Member
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
@@ -993,17 +966,140 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                         );
                       })}
                     </div>
-                    {isAdmin && <AdminUserParticipation />}
-                  </div>
-                ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <UsersIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground/60" />
-                    <p className="text-lg font-medium">No team members assigned</p>
-                    <p className="text-sm">Add team members to start collaboration</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                  ) : (
+                    <div className="py-8 text-center text-muted-foreground">
+                      <UsersIcon className="mx-auto mb-3 h-10 w-10 text-muted-foreground/60" />
+                      <p className="font-medium text-foreground">No team members assigned</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="h-full">
+                <CardHeader className="pb-4">
+                  <CardTitle className="font-app-display text-xl">Team Status</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {memberTaskStatuses.length > 0 ? (
+                    <div className="space-y-3">
+                      {isAdmin && (
+                        <div className="hidden grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))] gap-3 border-b border-border px-1 pb-3 text-xs text-muted-foreground md:grid">
+                          <span>Member</span>
+                          <span className="text-right">Assigned</span>
+                          <span className="text-right">Not started</span>
+                          <span className="text-right">In progress</span>
+                          <span className="text-right">Done</span>
+                        </div>
+                      )}
+                      {memberTaskStatuses.map((status) => (
+                        <div
+                          key={status.email}
+                          className={`border-b border-border py-3 last:border-b-0 ${
+                            isAdmin
+                              ? "md:grid md:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))] md:items-center md:gap-3"
+                              : ""
+                          }`}
+                        >
+                          {isAdmin && (
+                            <PersonProfileButton email={status.email} className="min-w-0 gap-3">
+                              <Avatar className="h-9 w-9">
+                                <AvatarImage
+                                  src={memberAvatarUrl(status.email) || undefined}
+                                  alt=""
+                                  className="object-cover"
+                                />
+                                <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
+                                  {memberInitial(status.email)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <p className="truncate text-sm font-medium text-foreground">
+                                {memberName(status.email)}
+                              </p>
+                            </PersonProfileButton>
+                          )}
+                          <div
+                            className={`grid grid-cols-4 gap-2 text-center ${
+                              isAdmin ? "mt-2 md:mt-0 md:contents" : ""
+                            }`}
+                          >
+                            <div>
+                              <div
+                                className={`font-app-display text-lg tabular-nums text-foreground ${
+                                  isAdmin ? "md:text-right" : ""
+                                }`}
+                              >
+                                {status.assigned}
+                              </div>
+                              <div
+                                className={`text-[11px] text-muted-foreground ${
+                                  isAdmin ? "md:hidden" : ""
+                                }`}
+                              >
+                                Assigned
+                              </div>
+                            </div>
+                            <div>
+                              <div
+                                className={`font-app-display text-lg tabular-nums text-muted-foreground ${
+                                  isAdmin ? "md:text-right" : ""
+                                }`}
+                              >
+                                {status.notStarted}
+                              </div>
+                              <div
+                                className={`text-[11px] text-muted-foreground ${
+                                  isAdmin ? "md:hidden" : ""
+                                }`}
+                              >
+                                Not started
+                              </div>
+                            </div>
+                            <div>
+                              <div
+                                className={`font-app-display text-lg tabular-nums text-yellow-700 dark:text-yellow-400 ${
+                                  isAdmin ? "md:text-right" : ""
+                                }`}
+                              >
+                                {status.inProgress}
+                              </div>
+                              <div
+                                className={`text-[11px] text-muted-foreground ${
+                                  isAdmin ? "md:hidden" : ""
+                                }`}
+                              >
+                                In progress
+                              </div>
+                            </div>
+                            <div>
+                              <div
+                                className={`font-app-display text-lg tabular-nums text-green-700 dark:text-green-400 ${
+                                  isAdmin ? "md:text-right" : ""
+                                }`}
+                              >
+                                {status.completed}
+                              </div>
+                              <div
+                                className={`text-[11px] text-muted-foreground ${
+                                  isAdmin ? "md:hidden" : ""
+                                }`}
+                              >
+                                Done
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center text-muted-foreground">
+                      <p className="font-medium text-foreground">
+                        {isAdmin ? "No member status yet" : "No tasks assigned to you yet"}
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
 
             {/* Team Score Analysis Section */}
             <Card>
@@ -1042,7 +1138,7 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
         <AlertDialogContent className="w-full max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>Add New Stage</AlertDialogTitle>
-            <AlertDialogDescription>Enter the details for the new stage.</AlertDialogDescription>
+            <AlertDialogDescription className="sr-only">Add New Stage</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="p-4">
             <Label htmlFor="stage-title" className="text-sm font-medium text-foreground">
