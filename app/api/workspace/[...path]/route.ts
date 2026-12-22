@@ -5,6 +5,7 @@ import * as teams from "@/lib/server/services/teams";
 import * as tasks from "@/lib/server/services/tasks";
 import * as analytics from "@/lib/server/services/analytics";
 import * as users from "@/lib/server/services/users";
+import * as meetings from "@/lib/server/services/meetings";
 import * as groups from "@/lib/server/services/groups";
 import * as files from "@/lib/server/services/files";
 import { withAuthenticatedUser } from "@/lib/server/authorization";
@@ -15,6 +16,16 @@ export const dynamic = "force-dynamic";
 
 type Route = [pattern: string, load: (ids: string[], search: URLSearchParams) => Promise<unknown>];
 const routes: Route[] = [
+  ["me/meetings", () => meetings.getMyMeetings()],
+  [
+    "meetings/:meeting/check-ins",
+    ([id], search) =>
+      meetings.getMeetingCheckIns(
+        id,
+        search.get("occurrence") || "",
+        Number(search.get("scopeVersion"))
+      ),
+  ],
   ["me/groups", () => queries.getMyGroups()],
   ["me/teams", () => queries.getMyTeams()],
   ["me/profile", () => queries.getMyProfile()],
@@ -28,6 +39,7 @@ const routes: Route[] = [
     (_, search) => users.getProfileAvatarUrlsByEmails(search.getAll("email").slice(0, 100)),
   ],
   ["users/profile", (_, search) => users.getPublicProfile(search.get("email") || "")],
+  ["groups/:group/meetings", ([group]) => meetings.getGroupMeetings(group)],
   ["groups/:group", ([group]) => queries.getGroup(group)],
   ["groups/:group/membership", ([group]) => queries.getMyGroupMembership(group)],
   ["groups/:group/teams", ([group]) => queries.getGroupTeams(group)],

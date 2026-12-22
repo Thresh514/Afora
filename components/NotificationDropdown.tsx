@@ -1,19 +1,18 @@
 "use client";
 
 import type { Notification } from "@/types/notifications";
-import { getMyNotifications } from "@/lib/client-queries";
-import { markNotificationRead } from "@/lib/client-actions";
-import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
-import { useUser } from "@/lib/auth-client";
+import { useNotifications } from "@/hooks/useNotifications";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Bell, Check, Mail, MessageSquare, Star, UserPlus } from "lucide-react";
+import { Bell, CalendarDays, Check, Mail, MessageSquare, Star, UserPlus } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 const getNotificationIcon = (type: Notification["type"]) => {
   switch (type) {
+    case "meeting":
+      return <CalendarDays className="h-4 w-4" />;
     case "message":
       return <MessageSquare className="h-4 w-4" />;
     case "mention":
@@ -33,19 +32,9 @@ const getNotificationIcon = (type: Notification["type"]) => {
 };
 
 export default function NotificationDropdown() {
-  const { user } = useUser();
-  const [items] = useWorkspaceQuery(
-    user?.email ? `notifications:${user.email}` : null,
-    getMyNotifications
-  );
-  const notifications = items || [];
+  const { notifications, unreadCount, markingAll, markAsRead, markAllAsRead, openNotification } =
+    useNotifications();
   const [open, setOpen] = useState(false);
-
-  const markAsRead = async (id: string) => {
-    await markNotificationRead(id);
-  };
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -53,6 +42,7 @@ export default function NotificationDropdown() {
         <Button
           variant="ghost"
           size="icon"
+          aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
           className="relative size-9 rounded-full text-foreground [&_svg]:size-5"
         >
           <Bell className="size-5" />
@@ -66,9 +56,21 @@ export default function NotificationDropdown() {
       <PopoverContent className="w-[26rem] p-0" align="end" sideOffset={8}>
         <div className="flex items-center justify-between border-b px-5 py-4">
           <h3 className="text-lg font-semibold">Notifications</h3>
-          {unreadCount > 0 && (
-            <span className="text-sm text-muted-foreground">{unreadCount} unread</span>
-          )}
+          <div className="flex items-center gap-2">
+            {unreadCount > 0 && (
+              <span className="text-xs text-muted-foreground">{unreadCount} unread</span>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-brand"
+              disabled={markingAll || unreadCount === 0}
+              onClick={() => void markAllAsRead()}
+            >
+              Mark all as read
+            </Button>
+          </div>
         </div>
         <ScrollArea className="h-[360px]">
           <div className="space-y-0">
@@ -78,61 +80,53 @@ export default function NotificationDropdown() {
               </div>
             ) : (
               notifications.map((notification) => {
-                const { link } = notification;
                 return (
                   <div
                     key={notification.id}
-                    className={`flex items-start gap-3 border-b px-5 py-4 last:border-b-0 transition-colors ${
+                    className={`flex items-start gap-2 border-b px-5 py-4 last:border-b-0 transition-colors ${
                       notification.read ? "bg-background" : "bg-muted/50"
-                    } hover:bg-muted/80 cursor-default`}
-                    onClick={
-                      link
-                        ? () => {
-                            if (link.startsWith("/")) {
-                              window.location.href = link;
-                            } else {
-                              window.open(link, "_blank");
-                            }
-                            setOpen(false);
-                          }
-                        : undefined
-                    }
-                    style={{
-                      cursor: link ? "pointer" : "default",
-                    }}
+                    } hover:bg-muted/80`}
                   >
-                    <div
-                      className={`shrink-0 rounded-full p-1.5 ${
-                        notification.read
-                          ? "bg-muted text-muted-foreground"
-                          : "bg-brand/10 text-brand"
-                      }`}
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 items-start gap-3 text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={async () => {
+                        await openNotification(notification);
+                        if (notification.link) setOpen(false);
+                      }}
                     >
-                      {getNotificationIcon(notification.type)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="truncate text-base font-medium">{notification.title}</p>
-                        {!notification.read && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              markAsRead(notification.id);
-                            }}
-                            className="shrink-0 text-brand hover:text-brand/80"
-                            title="Mark as read"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                          </button>
-                        )}
+                      <div
+                        className={`shrink-0 rounded-full p-1.5 ${
+                          notification.read
+                            ? "bg-muted text-muted-foreground"
+                            : "bg-brand/10 text-brand"
+                        }`}
+                      >
+                        {getNotificationIcon(notification.type)}
                       </div>
-                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                        {notification.description}
-                      </p>
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(notification.time).toLocaleString()}
-                      </span>
-                    </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="truncate text-base font-medium">{notification.title}</p>
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                          {notification.description}
+                        </p>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(notification.time).toLocaleString()}
+                        </span>
+                      </div>
+                    </button>
+                    {!notification.read && (
+                      <button
+                        type="button"
+                        onClick={() => void markAsRead(notification.id)}
+                        className="shrink-0 rounded-sm p-1 text-brand hover:text-brand/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        title="Mark as read"
+                        aria-label="Mark as read"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 );
               })

@@ -15,6 +15,14 @@ export async function readNotification(userId: string, id: string) {
     .set({ isRead: true })
     .where(and(eq(notifications.id, id), eq(notifications.userId, userId)));
 }
+export async function readAllNotifications(userId: string) {
+  const rows = await getNeonDb()
+    .update(notifications)
+    .set({ isRead: true })
+    .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)))
+    .returning({ id: notifications.id });
+  return rows.map((row) => row.id);
+}
 export async function insertNotifications(values: (typeof notifications.$inferInsert)[]) {
   if (!values.length) return;
   return getNeonDb().insert(notifications).values(values);

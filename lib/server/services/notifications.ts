@@ -4,6 +4,7 @@ import {
   hasNotification,
   insertNotifications,
   listNotifications,
+  readAllNotifications,
   readNotification,
 } from "../data/notifications";
 import { findUser, isoTimestamp } from "../data/workspace";
@@ -119,4 +120,9 @@ export async function markNotificationRead(id: string) {
   const actor = await requireUser();
   await readNotification(actor.id, id);
   return { success: true };
+}
+export async function markAllNotificationsRead() {
+  const actor = await requireUser();
+  const ids = await readAllNotifications(actor.id);
+  return { success: true, ids };
 }

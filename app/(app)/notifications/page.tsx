@@ -1,14 +1,14 @@
 "use client";
 
 import type { Notification } from "@/types/notifications";
-import { getMyNotifications } from "@/lib/client-queries";
-import { markNotificationRead } from "@/lib/client-actions";
-import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
-import { useUser } from "@/lib/auth-client";
-import { Bell, Check, Mail, MessageSquare, Star, UserPlus } from "lucide-react";
+import { useNotifications } from "@/hooks/useNotifications";
+import { Button } from "@/components/ui/button";
+import { Bell, CalendarDays, Check, Mail, MessageSquare, Star, UserPlus } from "lucide-react";
 
 const getNotificationIcon = (type: Notification["type"]) => {
   switch (type) {
+    case "meeting":
+      return <CalendarDays className="h-4 w-4" />;
     case "message":
       return <MessageSquare className="h-5 w-5" />;
     case "mention":
@@ -28,32 +28,31 @@ const getNotificationIcon = (type: Notification["type"]) => {
 };
 
 export default function NotificationsPage() {
-  const { user } = useUser();
-  const [items] = useWorkspaceQuery(
-    user?.email ? `notifications:${user.email}` : null,
-    getMyNotifications
-  );
-  const notifications = items || [];
-
-  const markAsRead = async (id: string) => {
-    await markNotificationRead(id);
-  };
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const { notifications, unreadCount, markingAll, markAsRead, markAllAsRead, openNotification } =
+    useNotifications();
 
   return (
     <div className="container mx-auto p-6 max-w-4xl">
       <div className="flex justify-between items-center mb-6">
         <h1 className="font-app-display text-2xl text-foreground">Notifications</h1>
-        {/* <p>This is a mock page for notifications.</p> */}
-        <div className="rounded-full bg-brand/10 px-3 py-1 text-sm text-brand">
-          {unreadCount} unread
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <span className="rounded-full bg-brand/10 px-3 py-1 text-sm text-brand">
+            {unreadCount} unread
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={markingAll || unreadCount === 0}
+            onClick={() => void markAllAsRead()}
+          >
+            Mark all as read
+          </Button>
         </div>
       </div>
 
       <div className="space-y-4">
         {notifications.map((notification) => {
-          const { link } = notification;
           return (
             <div
               key={notification.id}
@@ -62,40 +61,43 @@ export default function NotificationsPage() {
                   ? "bg-card border border-border/70"
                   : "bg-accent/40 border border-brand/20"
               } hover:bg-accent/60`}
-              style={{ cursor: link ? "pointer" : "auto" }}
-              onClick={link ? () => document.location.assign(link) : undefined}
             >
-              <div
-                className={`p-2 rounded-full ${
-                  notification.read ? "bg-muted text-muted-foreground" : "bg-brand/10 text-brand"
-                }`}
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 items-start gap-4 text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => void openNotification(notification, false)}
               >
-                {getNotificationIcon(notification.type)}
-              </div>
-
-              <div className="flex-1">
-                <div className="flex justify-between items-start">
-                  <h3 className="font-semibold text-card-foreground">{notification.title}</h3>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">
-                      {new Date(notification.time).toLocaleString()}
-                    </span>
-                    {!notification.read && (
-                      <button
-                        onClick={(evt) => {
-                          evt.stopPropagation();
-                          markAsRead(notification.id);
-                        }}
-                        className="text-brand transition-colors hover:text-brand/80"
-                        title="Mark as read"
-                      >
-                        <Check className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
+                <div
+                  className={`p-2 rounded-full ${
+                    notification.read ? "bg-muted text-muted-foreground" : "bg-brand/10 text-brand"
+                  }`}
+                >
+                  {getNotificationIcon(notification.type)}
                 </div>
-                <p className="mt-1 text-muted-foreground">{notification.description}</p>
-              </div>
+
+                <div className="flex-1">
+                  <div className="flex justify-between items-start">
+                    <h3 className="font-semibold text-card-foreground">{notification.title}</h3>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground">
+                        {new Date(notification.time).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mt-1 text-muted-foreground">{notification.description}</p>
+                </div>
+              </button>
+              {!notification.read && (
+                <button
+                  type="button"
+                  onClick={() => void markAsRead(notification.id)}
+                  className="shrink-0 rounded-sm p-1 text-brand hover:text-brand/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  title="Mark as read"
+                  aria-label="Mark as read"
+                >
+                  <Check className="h-4 w-4" />
+                </button>
+              )}
             </div>
           );
         })}

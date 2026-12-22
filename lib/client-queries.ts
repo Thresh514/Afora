@@ -6,6 +6,7 @@ import type * as tasks from "@/lib/server/services/tasks";
 import type * as analytics from "@/lib/server/services/analytics";
 import type * as users from "@/lib/server/services/users";
 import type * as groups from "@/lib/server/services/groups";
+import type * as meetings from "@/lib/server/services/meetings";
 import type * as files from "@/lib/server/services/files";
 
 const path = (...parts: string[]) => parts.map(encodeURIComponent).join("/");
@@ -143,4 +144,13 @@ export const getTaskSubmissions = query<typeof tasks.getTaskSubmissions>((team, 
 );
 export const searchPexelsImages = query<typeof groups.searchPexelsImages>((search) =>
   withSearch("images/search", "q", search)
+);
+
+export const getMyMeetings = query<typeof meetings.getMyMeetings>(() => "me/meetings");
+export const getGroupMeetings = query<typeof meetings.getGroupMeetings>((group) =>
+  groupPath(group, "meetings")
+);
+export const getMeetingCheckIns = query<typeof meetings.getMeetingCheckIns>(
+  (id, occurrence, scopeVersion) =>
+    `${path("meetings", id, "check-ins")}?${new URLSearchParams({ occurrence, scopeVersion: String(scopeVersion) })}`
 );

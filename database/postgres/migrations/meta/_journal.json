@@ -36,6 +36,20 @@
       "when": 1797792491245,
       "tag": "0004_account_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797905972511,
+      "tag": "0005_warm_susan_delgado",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797907997348,
+      "tag": "0006_zippy_silk_fever",
+      "breakpoints": true
     }
   ]
 }

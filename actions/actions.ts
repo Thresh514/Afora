@@ -2,6 +2,7 @@
 import * as notificationQueries from "@/lib/server/services/notifications";
 
 import * as groups from "@/lib/server/services/groups";
+import * as meetings from "@/lib/server/services/meetings";
 
 import * as users from "@/lib/server/services/users";
 
@@ -233,4 +234,18 @@ export async function autoAssignMembersToProjects(
 
 export async function markNotificationRead(id: string) {
   return notificationQueries.markNotificationRead(id);
+}
+
+export async function markAllNotificationsRead() {
+  return notificationQueries.markAllNotificationsRead();
+}
+
+export async function saveMeeting(...args: Parameters<typeof meetings.saveMeeting>) {
+  return meetings.saveMeeting(...args);
+}
+export async function deleteMeeting(...args: Parameters<typeof meetings.deleteMeeting>) {
+  return meetings.deleteMeeting(...args);
+}
+export async function saveMeetingCheckIn(...args: Parameters<typeof meetings.saveMeetingCheckIn>) {
+  return meetings.saveMeetingCheckIn(...args);
 }

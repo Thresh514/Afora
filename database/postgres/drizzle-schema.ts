@@ -880,3 +880,49 @@ SELECT m.team_id, m.user_id, coalesce(s.total_points, 0) AS total_points,
 FROM afora.team_memberships m LEFT JOIN score s USING (team_id, user_id)
 LEFT JOIN recent_streak r USING (team_id, user_id)
 `);
+
+export const groupMeetings = afora.table(
+  "group_meetings",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id"),
+    scopeVersion: integer("scope_version").default(0).notNull(),
+    title: text().notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true, mode: "string" }).notNull(),
+    durationMinutes: integer("duration_minutes").notNull(),
+    recurrence: text().$type<"once" | "daily" | "weekly">().notNull(),
+    prompts: jsonb().$type<{ label: string; count: number }[]>().notNull(),
+  },
+  (table) => [
+    index("group_meetings_group_idx").on(table.groupId),
+    foreignKey({
+      columns: [table.teamId, table.groupId],
+      foreignColumns: [teams.id, teams.groupId],
+      name: "group_meetings_team_group_fk",
+    }).onDelete("cascade"),
+  ]
+);
+
+export const meetingCheckIns = afora.table(
+  "meeting_check_ins",
+  {
+    meetingId: uuid("meeting_id")
+      .notNull()
+      .references(() => groupMeetings.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    scopeVersion: integer("scope_version").default(0).notNull(),
+    occurrence: timestamp({ withTimezone: true, mode: "string" }).notNull(),
+    answers: jsonb().$type<{ label: string; values: string[] }[]>().notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.meetingId, table.userId, table.occurrence, table.scopeVersion],
+      name: "meeting_check_ins_scope_pk",
+    }),
+  ]
+);
