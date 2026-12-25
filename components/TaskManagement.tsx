@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CircleCheckBig, Clock7, Trash, User, MoreVertical } from "lucide-react";
@@ -21,8 +21,7 @@ import PersonProfileButton from "@/components/PersonProfileButton";
 
 interface TaskManagementProps {
   tasks: Task[];
-  isEditing: boolean;
-  handleNewTask: () => void;
+  createTaskTrigger: ReactNode;
   handleDeleteTask: (taskId: string) => void;
   handleAcceptTask?: (taskId: string) => void;
   handleCompleteTask?: (taskId: string) => void;
@@ -38,8 +37,7 @@ interface TaskManagementProps {
 
 const TaskManagement = ({
   tasks,
-  isEditing,
-  handleNewTask,
+  createTaskTrigger,
   handleDeleteTask,
   handleAcceptTask,
   isPending,
@@ -328,6 +326,7 @@ const TaskManagement = ({
                 </p>
               </div>
             )}
+            {createTaskTrigger}
           </div>
         </div>
 
@@ -366,16 +365,6 @@ const TaskManagement = ({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-
-        {/* Actions - Create New Task */}
-        {(isEditing || sortedTasks.length === 0) && (
-          <div className="p-6 border-t border-border bg-muted/50">
-            <Button className="w-full" size="lg" onClick={handleNewTask} disabled={isPending}>
-              <CircleCheckBig className="h-4 w-4 mr-2" />
-              {isPending ? "Creating..." : "Create New Task"}
-            </Button>
-          </div>
-        )}
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { defaultMascot, mascotImage, type MascotConfig } from "@/lib/mascot";
 import "server-only";
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { getNeonDb } from "@/lib/neon/db";
@@ -26,14 +27,16 @@ export const avatarUrl = (user: {
   avatarObjectId: string | null;
   avatarUrl: string | null;
   updatedAt?: string | null;
+  mascotConfig?: MascotConfig | null;
 }) => {
+  if (user.mascotConfig?.publicAvatar) return mascotImage(user.mascotConfig);
   const uploaded = fileUrl(user.avatarObjectId);
   if (uploaded) return uploaded;
   if (user.avatarUrl && user.id) {
     const version = user.updatedAt ? `?v=${encodeURIComponent(user.updatedAt)}` : "";
     return `/api/avatars/${user.id}${version}`;
   }
-  return user.avatarUrl || "";
+  return user.avatarUrl || (user.mascotConfig === null ? mascotImage(defaultMascot) : "");
 };
 
 export async function findUser(email: string) {

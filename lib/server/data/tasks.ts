@@ -8,6 +8,7 @@ import {
   teamAssignments,
   stages,
   tasks,
+  taskPriorities,
   taskComments,
   taskSubmissions,
   users,
@@ -199,10 +200,17 @@ export async function listSubmissions(taskId: string) {
     .where(eq(taskSubmissions.taskId, taskId))
     .orderBy(desc(taskSubmissions.submittedAt));
 }
-export async function listUserIncompleteTaskRows(userId: string) {
-  return getNeonDb()
-    .select({ task: tasks, stage: stages, team: teams, group: groups })
+export async function listUserIncompleteTaskRows(
+  userId: string,
+  db: Tx | ReturnType<typeof getNeonDb> = getNeonDb()
+) {
+  return db
+    .select({ task: tasks, stage: stages, team: teams, group: groups, preference: taskPriorities })
     .from(tasks)
+    .leftJoin(
+      taskPriorities,
+      and(eq(taskPriorities.taskId, tasks.id), eq(taskPriorities.userId, userId))
+    )
     .innerJoin(stages, eq(tasks.stageId, stages.id))
     .innerJoin(teams, eq(stages.teamId, teams.id))
     .innerJoin(groups, eq(teams.groupId, groups.id))

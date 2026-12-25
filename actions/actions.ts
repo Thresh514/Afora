@@ -2,6 +2,8 @@
 import * as notificationQueries from "@/lib/server/services/notifications";
 
 import * as groups from "@/lib/server/services/groups";
+import * as taskPriorities from "@/lib/server/services/task-priorities";
+import * as dailyQuests from "@/lib/server/services/daily-quests";
 import * as meetings from "@/lib/server/services/meetings";
 
 import * as users from "@/lib/server/services/users";
@@ -248,4 +250,17 @@ export async function deleteMeeting(...args: Parameters<typeof meetings.deleteMe
 }
 export async function saveMeetingCheckIn(...args: Parameters<typeof meetings.saveMeetingCheckIn>) {
   return meetings.saveMeetingCheckIn(...args);
+}
+
+export async function dismissDailyQuest(...args: Parameters<typeof dailyQuests.dismissDailyQuest>) {
+  return dailyQuests.dismissDailyQuest(...args);
+}
+export async function completeDailyQuest(
+  ...args: Parameters<typeof dailyQuests.completeDailyQuest>
+) {
+  return dailyQuests.completeDailyQuest(...args);
+}
+
+export async function setTaskPriority(...args: Parameters<typeof taskPriorities.setTaskPriority>) {
+  return taskPriorities.setTaskPriority(...args);
 }

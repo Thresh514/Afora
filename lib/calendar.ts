@@ -72,11 +72,11 @@ export function eventsFromMeetings(meetings: Meeting[], start: Date, end: Date):
     .sort(compareCalendarEvents);
 }
 
-export function visibleCalendarDays(date: Date, view: CalendarView) {
+export function visibleCalendarDays(date: Date, view: CalendarView, weekStartsOn: 0 | 1 = 0) {
   if (view === "day") return [startOfDay(date)];
   return eachDayOfInterval({
-    start: startOfWeek(view === "month" ? startOfMonth(date) : date),
-    end: endOfWeek(view === "month" ? endOfMonth(date) : date),
+    start: startOfWeek(view === "month" ? startOfMonth(date) : date, { weekStartsOn }),
+    end: endOfWeek(view === "month" ? endOfMonth(date) : date, { weekStartsOn }),
   });
 }
 

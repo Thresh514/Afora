@@ -1,17 +1,18 @@
 "use client";
 
 import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
-import { getUserIncompleteTasks, getMyMeetings } from "@/lib/client-queries";
+import { getUserIncompleteTasks } from "@/lib/client-queries";
+// import { getMyMeetings } from "@/lib/client-queries";
 import CalendarBoard from "@/components/CalendarBoard";
 
 export default function CalendarPage() {
   const [result, loading, queryError] = useWorkspaceQuery("my-tasks:", () =>
     getUserIncompleteTasks()
   );
-  const [meetings, meetingsLoading, meetingsError] = useWorkspaceQuery(
+  /* const [meetings, meetingsLoading, meetingsError] = useWorkspaceQuery(
     "my-meetings",
     getMyMeetings
-  );
+  ); */
   const tasks = result?.success ? result.tasks || [] : [];
   const error =
     queryError?.message ||
@@ -22,9 +23,9 @@ export default function CalendarPage() {
       loading={loading}
       error={error}
       tasks={tasks}
-      meetings={meetings}
-      meetingsLoading={meetingsLoading}
-      meetingsError={meetingsError}
+      // meetings={meetings}
+      // meetingsLoading={meetingsLoading}
+      // meetingsError={meetingsError}
     />
   );
 }

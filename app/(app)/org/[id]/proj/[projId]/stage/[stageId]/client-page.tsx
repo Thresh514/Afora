@@ -12,7 +12,7 @@ import { assignTask, reassignTask, completeTaskWithProgress } from "@/lib/client
 import { Skeleton } from "@/components/ui/skeleton";
 import { Stage, Task } from "@/types/types";
 
-import { Edit3, DollarSign } from "lucide-react";
+import { DollarSign } from "lucide-react";
 import BountyBoardButton from "@/components/BountyBoardButton";
 import TaskManagement from "@/components/TaskManagement";
 import { createTask, deleteTask } from "@/lib/client-actions";
@@ -81,7 +81,6 @@ function StagePage() {
     return [...(tasksData || [])].sort((a, b) => a.order - b.order) || [];
   }, [tasksData]);
 
-  const [isEditing, setIsEditing] = useState(false);
   const [bountyBoardOpen, setBountyBoardOpen] = useState(false);
 
   // 恢复原有逻辑：存储从后端获取的过期任务
@@ -118,37 +117,6 @@ function StagePage() {
     (task) => task.stage_id === (stage?.id || stageId)
   );
 
-  const handleNewTask = async () => {
-    const title = (document.getElementById("task-title") as HTMLInputElement)?.value || "New Task";
-    const description =
-      (document.getElementById("task-description") as HTMLTextAreaElement)?.value ||
-      "Default task description";
-    const softDeadline =
-      (document.getElementById("soft-deadline") as HTMLInputElement)?.value || "";
-    const hardDeadline =
-      (document.getElementById("hard-deadline") as HTMLInputElement)?.value || "";
-    const points = parseInt(
-      (document.getElementById("task-points") as HTMLInputElement)?.value || "1"
-    );
-
-    try {
-      const result = await createTask(
-        projId,
-        stageId,
-        title,
-        description,
-        softDeadline,
-        hardDeadline,
-        points
-      );
-      if (!result.success) throw new Error(result.message);
-      toast.success("Task created successfully!");
-    } catch (error) {
-      console.error("Error creating task:", error);
-      toast.error("Failed to create task: " + (error as Error).message);
-    }
-  };
-
   const handleCompleteTask = async (taskId: string) => {
     const result = await completeTaskWithProgress(projId, stageId, taskId, 100);
     if (!result.success) {
@@ -171,7 +139,6 @@ function StagePage() {
         })
         .finally(() => {
           setIsDeleteTaskOpen(false); // Close Delete Task dialog
-          setIsEditing(false);
         });
     });
   };
@@ -253,14 +220,6 @@ function StagePage() {
                       showBountyBoard={false}
                       onClick={handleBountyBoardOpen}
                     />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-foreground hover:bg-accent transition-colors"
-                      onClick={() => setIsEditing(!isEditing)}
-                    >
-                      <Edit3 className="h-4 w-4" />
-                    </Button>
                   </div>
                 </div>
 
@@ -443,16 +402,6 @@ function StagePage() {
 
         {/* Create Task Dialog */}
         <AlertDialog open={isCreateTaskOpen} onOpenChange={setIsCreateTaskOpen}>
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="default"
-              className="fixed bottom-4 right-4 z-50" // Added z-50 for higher Z-layer
-              onClick={() => setIsCreateTaskOpen(true)}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Create Task
-            </Button>
-          </AlertDialogTrigger>
           <AlertDialogContent className="w-full max-w-md">
             <AlertDialogHeader>
               <AlertDialogTitle>Create New Task</AlertDialogTitle>
@@ -551,25 +500,32 @@ function StagePage() {
               </Button>
             </AlertDialogFooter>
           </AlertDialogContent>
+          <TaskManagement
+            tasks={tasks}
+            createTaskTrigger={
+              <AlertDialogTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Create Task"
+                  className="workspace-focus flex min-h-40 w-full items-center justify-center rounded-2xl border border-dashed border-border bg-transparent text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted/50 hover:text-foreground"
+                >
+                  <Plus className="h-8 w-8" aria-hidden />
+                </button>
+              </AlertDialogTrigger>
+            }
+            handleDeleteTask={handleDeleteTask}
+            handleAcceptTask={handleAcceptTask}
+            handleCompleteTask={handleCompleteTask}
+            isPending={isPending}
+            isOpen={isDeleteTaskOpen} // Pass Delete Task state
+            setIsOpen={setIsDeleteTaskOpen} // Pass Delete Task state setter
+            orgId={id}
+            projId={projId}
+            stageId={stageId}
+            currentUserEmail={user?.email}
+            isAdmin={isAdmin}
+          />
         </AlertDialog>
-
-        {/* Task Management Component */}
-        <TaskManagement
-          tasks={tasks}
-          isEditing={isEditing}
-          handleNewTask={handleNewTask}
-          handleDeleteTask={handleDeleteTask}
-          handleAcceptTask={handleAcceptTask}
-          handleCompleteTask={handleCompleteTask}
-          isPending={isPending}
-          isOpen={isDeleteTaskOpen} // Pass Delete Task state
-          setIsOpen={setIsDeleteTaskOpen} // Pass Delete Task state setter
-          orgId={id}
-          projId={projId}
-          stageId={stageId}
-          currentUserEmail={user?.email}
-          isAdmin={isAdmin}
-        />
       </div>
     </div>
   );

@@ -493,6 +493,8 @@ export type Task = {
 };
 
 export type UserTaskWithContext = Task & {
+  priority?: number | null;
+  priorityRank?: number | null;
   projId: string;
   stageId: string;
   orgId: string;

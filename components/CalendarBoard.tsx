@@ -1,5 +1,7 @@
 "use client";
 
+import { useWorkspacePreferences } from "@/components/providers/WorkspacePreferencesProvider";
+import { timeFormatPattern } from "@/lib/workspace-preferences";
 import MeetingCheckIn from "./MeetingCheckIn";
 import { meetingAudience, type MeetingOccurrence, type Meeting } from "@/lib/meetings";
 import {
@@ -17,14 +19,14 @@ import {
 } from "@/lib/calendar";
 import type { UserTaskWithContext } from "@/types/types";
 import { addDays, format, isSameDay, isSameMonth, startOfDay } from "date-fns";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, ListTodo } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ListTodo } from "lucide-react";
+// import { Clock3 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { cn } from "@/lib/utils";
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const VIEWS: CalendarView[] = ["day", "week", "month"];
 const HOUR_HEIGHT = 64;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -49,8 +51,15 @@ function eventContext(event: CalendarEvent) {
   );
 }
 
-function meetingTime(event: MeetingEvent) {
-  return `${format(event.date, "h:mm a")} – ${format(meetingEnd(event), "h:mm a")}`;
+function useCalendarTime() {
+  const { preferences } = useWorkspacePreferences();
+  const pattern = timeFormatPattern(preferences.timeFormat);
+  return {
+    formatTime: (date: Date) => format(date, pattern),
+    meetingTime: (event: MeetingEvent) =>
+      `${format(event.date, pattern)} – ${format(meetingEnd(event), pattern)}`,
+    hourPattern: timeFormatPattern(preferences.timeFormat, true),
+  };
 }
 
 function EventLink({
@@ -64,6 +73,7 @@ function EventLink({
   className?: string;
   openMeeting: (occurrence: MeetingOccurrence) => void;
 }) {
+  const { meetingTime } = useCalendarTime();
   if (event.kind === "meeting")
     return (
       <button
@@ -96,6 +106,7 @@ function EventChip({
   today: Date;
   openMeeting: (occurrence: MeetingOccurrence) => void;
 }) {
+  const { formatTime } = useCalendarTime();
   return (
     <EventLink
       event={event}
@@ -106,7 +117,7 @@ function EventChip({
       )}
     >
       {event.kind === "meeting" && (
-        <span className="mr-1 font-medium">{format(event.date, "h:mm a")}</span>
+        <span className="mr-1 font-medium">{formatTime(event.date)}</span>
       )}
       {event.title}
     </EventLink>
@@ -124,6 +135,7 @@ function AgendaEvent({
   openMeeting: (occurrence: MeetingOccurrence) => void;
   showDate?: boolean;
 }) {
+  const { meetingTime } = useCalendarTime();
   return (
     <EventLink
       event={event}
@@ -165,14 +177,17 @@ function MonthGrid({
   return (
     <>
       <div className="grid grid-cols-7 border-b border-border bg-muted/60">
-        {WEEKDAYS.map((day) => (
-          <div
-            key={day}
-            className="px-2 py-2 text-center text-xs font-medium text-muted-foreground"
-          >
-            {day}
-          </div>
-        ))}
+        {days.slice(0, 7).map((date) => {
+          const day = format(date, "EEE");
+          return (
+            <div
+              key={day}
+              className="px-2 py-2 text-center text-xs font-medium text-muted-foreground"
+            >
+              {day}
+            </div>
+          );
+        })}
       </div>
       <div className="grid grid-cols-7">
         {days.map((day) => {
@@ -249,6 +264,7 @@ function TimeGrid({
   selectDate,
   openMeeting,
 }: CalendarGridProps) {
+  const { meetingTime, hourPattern } = useCalendarTime();
   const scrollRef = useRef<HTMLDivElement>(null);
   const meetings = events.filter((event): event is MeetingEvent => event.kind === "meeting");
   const layouts = days.map((day) => layoutTimelineMeetings(meetings, day));
@@ -320,7 +336,7 @@ function TimeGrid({
                 className="pr-2 pt-1 text-right text-[11px] text-muted-foreground"
                 style={{ height: HOUR_HEIGHT }}
               >
-                {format(new Date(2000, 0, 1, hour), "h a")}
+                {format(new Date(2000, 0, 1, hour), hourPattern)}
               </div>
             ))}
           </div>
@@ -395,10 +411,15 @@ export default function CalendarBoard({
 }) {
   const today = useMemo(() => startOfDay(new Date()), []);
   const [selectedDate, setSelectedDate] = useState(today);
-  const [view, setView] = useState<CalendarView>("month");
+  const { preferences } = useWorkspacePreferences();
+  const [selectedView, setView] = useState<CalendarView | null>(null);
+  const view = selectedView ?? preferences.calendarView;
   const [activeMeeting, setActiveMeeting] = useState<MeetingOccurrence | null>(null);
   const deadlines = useMemo(() => eventsFromTasks(tasks), [tasks]);
-  const days = useMemo(() => visibleCalendarDays(selectedDate, view), [selectedDate, view]);
+  const days = useMemo(
+    () => visibleCalendarDays(selectedDate, view, preferences.weekStartsOn),
+    [selectedDate, view, preferences.weekStartsOn]
+  );
   const visibleEvents = useMemo(
     () =>
       [
@@ -432,9 +453,7 @@ export default function CalendarBoard({
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-app-display mb-2 text-2xl text-foreground">Calendar</h1>
-          <p className="text-sm text-muted-foreground">
-            Your group and team meetings and task deadlines.
-          </p>
+          <p className="text-sm text-muted-foreground">Your task deadlines.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div
@@ -508,10 +527,10 @@ export default function CalendarBoard({
               {viewHeading(view, selectedDate, days)}
             </h2>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5">
+              {/* <span className="inline-flex items-center gap-1.5">
                 <Clock3 className="h-3.5 w-3.5 text-brand" />
                 Meeting
-              </span>
+              </span> */}
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-foreground/60" />
                 Due

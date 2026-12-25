@@ -1,28 +1,18 @@
 "use client";
 
 import { UserTaskWithContext } from "@/types/types";
-import { Search, Calendar, ExternalLink, ListTodo } from "lucide-react";
-import Link from "next/link";
+import { Search } from "lucide-react";
+import TaskPriorityBoard from "./TaskPriorityBoard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useWorkspacePreferences } from "@/components/providers/WorkspacePreferencesProvider";
+import { cn } from "@/lib/utils";
+import DailyQuestCard from "./DailyQuestCard";
 import LoadingSpinner from "@/components/LoadingSpinner";
-
-function formatDeadline(dateStr: string) {
-  if (!dateStr) return "—";
-  try {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  } catch {
-    return dateStr;
-  }
-}
 
 export default function MyTasksBoard({
   searchKeyword,
+  activeSearch = "",
   onSearchKeywordChange,
   onSearch,
   loading,
@@ -30,100 +20,72 @@ export default function MyTasksBoard({
   tasks,
 }: {
   searchKeyword: string;
+  activeSearch?: string;
   onSearchKeywordChange: (value: string) => void;
   onSearch: () => void;
   loading: boolean;
   error: string | null;
   tasks: UserTaskWithContext[];
 }) {
+  const { preferences } = useWorkspacePreferences();
+  const searchControls = (
+    <form
+      className="flex items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSearch();
+      }}
+    >
+      <div className="relative min-w-0 flex-1">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          aria-label="Search tasks"
+          placeholder="Search tasks..."
+          value={searchKeyword}
+          onChange={(e) => onSearchKeywordChange(e.target.value)}
+          className="border-border bg-background pl-10"
+        />
+      </div>
+      <Button type="submit" variant="outline" className="shrink-0">
+        Search
+      </Button>
+    </form>
+  );
+
   return (
-    <div className="min-h-screen w-full max-w-[90rem] mx-auto px-3 py-8">
-      <div className="mb-8">
-        <h1 className="font-app-display mb-2 text-2xl text-foreground">My Tasks</h1>
-        <p className="text-sm text-muted-foreground">Your incomplete tasks, sorted by deadline</p>
-      </div>
-
-      {/* Search bar - Nido Scout style */}
-      <div className="mb-8 rounded-xl border border-border/70 bg-card/60 p-4">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Search tasks by keyword..."
-              value={searchKeyword}
-              onChange={(e) => onSearchKeywordChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") onSearch();
-              }}
-              className="border-border bg-background pl-10"
-            />
-          </div>
-          <Button onClick={onSearch} className="shrink-0">
-            Search
-          </Button>
-        </div>
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <LoadingSpinner />
-        </div>
-      ) : error ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-destructive">
-          {error}
-        </div>
-      ) : tasks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-4 py-16">
-          <ListTodo className="mb-4 h-12 w-12 text-muted-foreground" />
-          <h2 className="mb-2 text-lg font-semibold text-card-foreground">No incomplete tasks</h2>
-          <p className="max-w-sm text-center text-muted-foreground">
-            {searchKeyword.trim()
-              ? "No tasks match your search. Try a different keyword."
-              : "You're all caught up! No tasks assigned to you right now."}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {tasks.map((task) => (
-            <Link
-              key={`${task.orgId}-${task.projId}-${task.stageId}-${task.id}`}
-              href={`/org/${task.orgId}/proj/${task.projId}/stage/${task.stageId}/task/${task.id}`}
-              className="block"
-            >
-              <div className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50">
-                <div className="flex justify-between items-start gap-4">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="truncate font-semibold text-card-foreground">{task.title}</h3>
-                    {task.description && (
-                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                        {task.description}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {task.projectTitle && (
-                        <span className="rounded bg-brand/10 px-2 py-0.5 text-xs text-brand">
-                          {task.projectTitle}
-                        </span>
-                      )}
-                      {task.stageTitle && (
-                        <span className="text-xs text-muted-foreground">{task.stageTitle}</span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end shrink-0">
-                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <Calendar className="h-4 w-4" />
-                      {formatDeadline(task.hard_deadline)}
-                    </div>
-                    <ExternalLink className="mt-2 h-4 w-4 text-muted-foreground" />
-                  </div>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
+    <div
+      className={cn(
+        "mx-auto grid min-h-screen w-full max-w-6xl content-start gap-x-8 gap-y-6 px-4 py-8 sm:px-6 lg:items-start",
+        preferences.showDailyQuest && "lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]"
       )}
+    >
+      <header className="lg:col-start-1">
+        <h1 className="font-app-display text-2xl text-foreground">My Tasks</h1>
+      </header>
+      {preferences.showDailyQuest && (
+        <aside className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <DailyQuestCard />
+        </aside>
+      )}
+      <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
+        {loading ? (
+          <div className="flex justify-center py-16">
+            <LoadingSpinner />
+          </div>
+        ) : error ? (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-destructive">
+            {error}
+          </div>
+        ) : (
+          <TaskPriorityBoard
+            tasks={tasks}
+            searchControls={searchControls}
+            activeSearch={activeSearch}
+          />
+        )}
+        {(loading || error) && searchControls}
+      </div>
     </div>
   );
 }

@@ -49,6 +49,7 @@ export async function updateUserAvatar(formData: FormData | null) {
     objectId = (await storeFile(`${prefix}/${randomUUID()}.webp`, bytes, "image/webp")).id;
   }
   await updateUser(actor.id, {
+    ...(actor.mascotConfig ? { mascotConfig: { ...actor.mascotConfig, publicAvatar: false } } : {}),
     avatarObjectId: objectId,
     avatarUrl: objectId ? null : "",
     updatedAt: new Date().toISOString(),

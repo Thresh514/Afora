@@ -1,3 +1,7 @@
+import { WorkspacePreferencesProvider } from "@/components/providers/WorkspacePreferencesProvider";
+import { getWorkspacePreferences } from "@/lib/server/services/workspace-preferences";
+import { WORKSPACE_PREFERENCES_QUERY } from "@/lib/workspace-preferences";
+import MascotCompanion from "@/components/MascotCompanion";
 import { InitialUserProvider } from "@/lib/auth-client";
 import { WorkspaceHydration } from "@/lib/server/workspace-hydration";
 import { getMyGroups, getMyProfile, getMyTeams } from "@/lib/server/services/queries";
@@ -34,33 +38,39 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           [`self:${session.user.email}`, getMyProfile],
           [`notifications:${session.user.email}`, getMyNotifications],
           ["preferences:animations", getAnimationPreference],
+          [WORKSPACE_PREFERENCES_QUERY, getWorkspacePreferences],
         ]}
       >
-        <AnimationProvider>
-          <SidebarProvider
-            className={`afora-workspace flex flex-col h-screen ${displayFont.variable}`}
-            style={
-              {
-                "--sidebar-width": "14rem",
-                "--sidebar-width-icon": "5rem",
-                "--sidebar-width-mobile": "0rem",
-              } as React.CSSProperties
-            }
-          >
-            <Header />
-            <div className="flex flex-1 overflow-hidden">
-              <div className="flex h-full w-full">
-                <MySidebar />
-                <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                  <AppOnboarding />
-                  <main className="flex-1 overflow-auto w-full bg-background">
-                    <StoreProvider>{children}</StoreProvider>
-                  </main>
+        <WorkspacePreferencesProvider>
+          <AnimationProvider>
+            <SidebarProvider
+              className={`afora-workspace flex flex-col h-screen ${displayFont.variable}`}
+              style={
+                {
+                  "--sidebar-width": "14rem",
+                  "--sidebar-width-icon": "5rem",
+                  "--sidebar-width-mobile": "0rem",
+                } as React.CSSProperties
+              }
+            >
+              <Header />
+              <div className="flex flex-1 overflow-hidden">
+                <div className="flex h-full w-full">
+                  <MySidebar />
+                  <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                    <AppOnboarding />
+                    <main className="flex-1 overflow-auto w-full bg-background">
+                      <StoreProvider>
+                        {children}
+                        <MascotCompanion />
+                      </StoreProvider>
+                    </main>
+                  </div>
                 </div>
               </div>
-            </div>
-          </SidebarProvider>
-        </AnimationProvider>
+            </SidebarProvider>
+          </AnimationProvider>
+        </WorkspacePreferencesProvider>
       </WorkspaceHydration>
     </InitialUserProvider>
   );

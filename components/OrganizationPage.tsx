@@ -8,7 +8,7 @@ import MemberList from "./MemberList";
 import { Organization } from "@/types/types";
 import { useUser } from "@/lib/auth-client";
 import ProjTab from "./ProjTab";
-import GroupMeetings from "./GroupMeetings";
+// import GroupMeetings from "./GroupMeetings";
 import OrgHeader from "./OrgHeader";
 
 const OrganizationPage = ({ id }: { id: string }) => {
@@ -50,7 +50,7 @@ const OrganizationPage = ({ id }: { id: string }) => {
         {/* Header Section */}
         <OrgHeader id={id} />
 
-        <GroupMeetings groupId={orgData.id || id} admin={false} teams={projectsData} />
+        {/* <GroupMeetings groupId={orgData.id || id} admin={false} teams={projectsData} /> */}
         {/* Projects Section */}
         <div className="w-full">
           {user && user.email && userOrgData && (
@@ -68,7 +68,7 @@ const OrganizationPage = ({ id }: { id: string }) => {
 
       {/* Tabs Section */}
       <Tabs defaultValue="projects" className="mt-6 w-full">
-        <TabsList className="grid min-h-10 w-full grid-cols-3 rounded-lg bg-muted p-1 text-muted-foreground">
+        <TabsList className="grid min-h-10 w-full grid-cols-2 rounded-lg bg-muted p-1 text-muted-foreground">
           <TabsTrigger
             value="projects"
             className="flex w-full items-center justify-center rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground"
@@ -81,20 +81,20 @@ const OrganizationPage = ({ id }: { id: string }) => {
           >
             Members
           </TabsTrigger>
-          <TabsTrigger value="meetings">Meetings</TabsTrigger>
+          {/* <TabsTrigger value="meetings">Meetings</TabsTrigger> */}
         </TabsList>
         <TabsContent value="projects" className="mt-4">
           {user && user.email && userOrgData && (
             <ProjTab userRole={userOrgData.role} userId={user.email} orgId={id} />
           )}
         </TabsContent>
-        <TabsContent value="meetings" className="mt-4">
+        {/* <TabsContent value="meetings" className="mt-4">
           <GroupMeetings
             groupId={orgData.id || id}
             admin={userOrgData?.role === "admin"}
             teams={projectsData}
           />
-        </TabsContent>
+        </TabsContent> */}
         <TabsContent value="members" className="mt-4">
           {orgData && userOrgData && (
             <MemberList

@@ -17,10 +17,7 @@ const defaults = (): MeetingInput => ({
   startsAt: format(new Date(Date.now() + 3600000), "yyyy-MM-dd'T'HH:mm"),
   durationMinutes: 30,
   recurrence: "daily",
-  prompts: [
-    { label: "Good things", count: 3 },
-    { label: "Bad things", count: 3 },
-  ],
+  prompts: [],
 });
 
 export default function GroupMeetings({

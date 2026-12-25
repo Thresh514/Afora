@@ -2,7 +2,9 @@
 
 import { getMyGroups, getMyTeams } from "@/lib/client-queries";
 import { useWorkspaceQuery } from "@/hooks/useWorkspaceQuery";
-import { Settings, Mail, Calendar, Home, ListTodo, Heart } from "lucide-react";
+import PlayfulIcon, { type PlayfulIconName } from "./PlayfulIcon";
+import { useWorkspacePreferences } from "@/components/providers/WorkspacePreferencesProvider";
+import { useDailyQuest } from "@/hooks/useDailyQuest";
 import { useUser } from "@/lib/auth-client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,18 +21,18 @@ import {
   SidebarFooterGroup,
 } from "@/components/ui/sidebar";
 
-const GROUP_DOT_COLORS = [
+const GROUP_MARKER_COLORS = [
   "#2563EB",
   "#EA580C",
   "#16A34A",
-  "#DC2626",
+  "#4F46E5",
   "#9333EA",
   "#0891B2",
   "#DB2777",
   "#CA8A04",
 ];
 
-function GroupDot({
+function GroupDiamond({
   color,
   label,
   collapsed = false,
@@ -45,8 +47,8 @@ function GroupDot({
       title={label}
       className={
         collapsed
-          ? "absolute right-2 top-2 inline-block h-2 w-2 rounded-full"
-          : "inline-block h-2 w-2 shrink-0 rounded-full"
+          ? "absolute right-2 top-2 inline-block size-2 rotate-45 rounded-[1px]"
+          : "inline-block size-2 shrink-0 rotate-45 rounded-[1px]"
       }
       style={{ backgroundColor: color }}
     />
@@ -58,7 +60,7 @@ function SidebarEntry({
   title,
   active,
   tooltip,
-  letter,
+  icon,
   color,
   colorLabel,
 }: {
@@ -66,25 +68,25 @@ function SidebarEntry({
   title: string;
   active: boolean;
   tooltip: string;
-  letter: string;
+  icon: PlayfulIconName;
   color: string;
   colorLabel: string;
 }) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active} tooltip={tooltip}>
-        <Link href={href} className="relative">
-          <span className="hidden size-5 items-center justify-center text-sm font-semibold group-data-[collapsible=icon]:flex">
-            {letter}
+        <Link href={href} aria-label={tooltip} className="relative">
+          <span className="flex size-7 shrink-0 items-center justify-center">
+            <PlayfulIcon name={icon} className="size-7" />
           </span>
           <span className="min-w-0 flex-1 truncate font-medium group-data-[collapsible=icon]:hidden">
             {title}
           </span>
           <span className="group-data-[collapsible=icon]:hidden">
-            <GroupDot color={color} label={colorLabel} />
+            <GroupDiamond color={color} label={colorLabel} />
           </span>
           <span className="hidden group-data-[collapsible=icon]:block">
-            <GroupDot color={color} label={colorLabel} collapsed />
+            <GroupDiamond color={color} label={colorLabel} collapsed />
           </span>
         </Link>
       </SidebarMenuButton>
@@ -100,6 +102,7 @@ export function SidebarNav({
   groupsError = false,
   teamsLoading = false,
   teamsError = false,
+  questPending = false,
 }: {
   pathname: string;
   groups: Array<{ orgId: string; title: string }>;
@@ -108,6 +111,7 @@ export function SidebarNav({
   groupsError?: boolean;
   teamsLoading?: boolean;
   teamsError?: boolean;
+  questPending?: boolean;
 }) {
   const groupList = useMemo(
     () =>
@@ -120,7 +124,7 @@ export function SidebarNav({
   const groupColors = useMemo(() => {
     const colors = new Map<string, string>();
     groupList.forEach((group, index) => {
-      colors.set(group.orgId, GROUP_DOT_COLORS[index % GROUP_DOT_COLORS.length]);
+      colors.set(group.orgId, GROUP_MARKER_COLORS[index % GROUP_MARKER_COLORS.length]);
     });
     return colors;
   }, [groupList]);
@@ -136,17 +140,39 @@ export function SidebarNav({
                 <SidebarMenu>
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={pathname === "/home"}>
-                      <Link href="/home" className="flex items-center gap-3">
-                        <Home className="h-5 w-5" />
-                        <span className="truncate">Home</span>
+                      <Link href="/home" aria-label="Home" className="flex items-center gap-3">
+                        <span className="size-7 shrink-0">
+                          <PlayfulIcon name="home" className="size-7" />
+                        </span>
+                        <span className="truncate group-data-[collapsible=icon]:hidden">Home</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={pathname === "/my-tasks"}>
-                      <Link href="/my-tasks" className="flex items-center gap-3">
-                        <ListTodo className="h-5 w-5" />
-                        <span className="truncate">My Tasks</span>
+                      <Link
+                        href="/my-tasks"
+                        aria-label="My Tasks"
+                        className="relative flex items-center gap-3"
+                      >
+                        <span className="size-7 shrink-0">
+                          <PlayfulIcon name="tasks" className="size-7" />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden">
+                          My Tasks
+                        </span>
+                        {questPending && (
+                          <span
+                            title="Daily quest available"
+                            aria-label="Daily quest available"
+                            className="shrink-0 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:right-1 group-data-[collapsible=icon]:top-1"
+                          >
+                            <PlayfulIcon
+                              name="chest"
+                              className="size-5 group-data-[collapsible=icon]:size-4"
+                            />
+                          </span>
+                        )}
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -174,7 +200,7 @@ export function SidebarNav({
                   {!groupsLoading &&
                     !groupsError &&
                     groupList.map((group) => {
-                      const color = groupColors.get(group.orgId) || GROUP_DOT_COLORS[0];
+                      const color = groupColors.get(group.orgId) || GROUP_MARKER_COLORS[0];
                       const active =
                         pathname === `/org/${group.orgId}` ||
                         pathname.startsWith(`/org/${group.orgId}/`);
@@ -185,7 +211,7 @@ export function SidebarNav({
                           title={group.title}
                           active={active}
                           tooltip={group.title}
-                          letter={group.title.charAt(0).toUpperCase()}
+                          icon="group"
                           color={color}
                           colorLabel={group.title}
                         />
@@ -224,7 +250,7 @@ export function SidebarNav({
                   {!teamsLoading &&
                     !teamsError &&
                     teams.map((team) => {
-                      const color = groupColors.get(team.groupId) || GROUP_DOT_COLORS[0];
+                      const color = groupColors.get(team.groupId) || GROUP_MARKER_COLORS[0];
                       const href = `/org/${team.groupId}/proj/${team.teamId}`;
                       const active = pathname === href || pathname.startsWith(`${href}/`);
                       return (
@@ -234,7 +260,7 @@ export function SidebarNav({
                           title={team.title}
                           active={active}
                           tooltip={`${team.title} · ${team.groupTitle}`}
-                          letter={team.title.charAt(0).toUpperCase()}
+                          icon="team"
                           color={color}
                           colorLabel={team.groupTitle}
                         />
@@ -243,7 +269,9 @@ export function SidebarNav({
 
                   {!teamsLoading && !teamsError && teams.length === 0 && (
                     <SidebarMenuItem>
-                      <div className="px-3 py-2 text-base text-muted-foreground">No teams found</div>
+                      <div className="px-3 py-2 text-base text-muted-foreground">
+                        No teams found
+                      </div>
                     </SidebarMenuItem>
                   )}
                 </SidebarMenu>
@@ -256,17 +284,33 @@ export function SidebarNav({
                 <SidebarMenu>
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={pathname === "/notifications"}>
-                      <Link href="/notifications" className="flex items-center gap-3">
-                        <Mail className="h-5 w-5" />
-                        <span className="truncate">Notifications</span>
+                      <Link
+                        href="/notifications"
+                        aria-label="Notifications"
+                        className="flex items-center gap-3"
+                      >
+                        <span className="size-7 shrink-0">
+                          <PlayfulIcon name="mail" className="size-7" />
+                        </span>
+                        <span className="truncate group-data-[collapsible=icon]:hidden">
+                          Notifications
+                        </span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={pathname === "/calendar"}>
-                      <Link href="/calendar" className="flex items-center gap-3">
-                        <Calendar className="h-5 w-5" />
-                        <span className="truncate">Calendar</span>
+                      <Link
+                        href="/calendar"
+                        aria-label="Calendar"
+                        className="flex items-center gap-3"
+                      >
+                        <span className="size-7 shrink-0">
+                          <PlayfulIcon name="calendar" className="size-7" />
+                        </span>
+                        <span className="truncate group-data-[collapsible=icon]:hidden">
+                          Calendar
+                        </span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -279,17 +323,21 @@ export function SidebarNav({
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={pathname === "/fund"} tooltip="Fund Us!">
-                  <Link href="/fund" className="flex items-center gap-3">
-                    <Heart className="h-5 w-5" />
-                    <span className="truncate">Fund Us!</span>
+                  <Link href="/fund" aria-label="Fund Us!" className="flex items-center gap-3">
+                    <span className="size-7 shrink-0">
+                      <PlayfulIcon name="heart" className="size-7" />
+                    </span>
+                    <span className="truncate group-data-[collapsible=icon]:hidden">Fund Us!</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={pathname === "/setting"}>
-                  <Link href="/setting" className="flex items-center gap-3">
-                    <Settings className="h-5 w-5" />
-                    <span className="truncate">Settings</span>
+                  <Link href="/setting" aria-label="Settings" className="flex items-center gap-3">
+                    <span className="size-7 shrink-0">
+                      <PlayfulIcon name="settings" className="size-7" />
+                    </span>
+                    <span className="truncate group-data-[collapsible=icon]:hidden">Settings</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -304,6 +352,8 @@ export function SidebarNav({
 function MySidebar() {
   const { user } = useUser();
   const pathname = usePathname();
+  const { preferences } = useWorkspacePreferences();
+  const { quest } = useDailyQuest(preferences.showDailyQuest);
   const [groups, groupsLoading, groupsError] = useWorkspaceQuery(
     user?.email ? `my-groups:${user.email}` : null,
     getMyGroups
@@ -316,6 +366,7 @@ function MySidebar() {
   return (
     <SidebarNav
       pathname={pathname}
+      questPending={preferences.showDailyQuest && Boolean(quest && !quest.completed)}
       groups={(groups || []).map((group) => ({ orgId: group.orgId, title: group.title }))}
       teams={teams || []}
       groupsLoading={groupsLoading}

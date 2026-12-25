@@ -50,6 +50,41 @@
       "when": 1797907997348,
       "tag": "0006_zippy_silk_fever",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798226842678,
+      "tag": "0007_slippery_klaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798226986509,
+      "tag": "0008_nifty_black_panther",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798231905634,
+      "tag": "0009_mascot_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798232143440,
+      "tag": "0010_workspace_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798233073181,
+      "tag": "0011_daily_quest_reward_ten",
+      "breakpoints": true
     }
   ]
 }

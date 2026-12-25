@@ -1,4 +1,6 @@
 "use client";
+import { MascotSettings } from "@/components/MascotCompanion";
+import { useSearchParams } from "next/navigation";
 
 import { getIsGroupAdmin } from "@/lib/client-queries";
 import { useWorkspaceQuery, invalidateWorkspace } from "@/hooks/useWorkspaceQuery";
@@ -10,7 +12,7 @@ import {
   updateUserMatchingPreference,
   updateUserParticipationPreferences,
 } from "@/lib/client-actions";
-import { useAnimations } from "@/components/providers/AnimationContext";
+import WorkspacePreferenceSettings from "@/components/WorkspacePreferenceSettings";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
@@ -19,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Settings, User, Shield, Sparkles, Pencil } from "lucide-react";
+import { User, Shield, Sparkles, Pencil } from "lucide-react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import {
   Select,
@@ -94,8 +96,12 @@ async function prepareAvatar(file: File): Promise<FormData> {
 }
 
 function SettingPage() {
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get("tab") === "avatar" ? "avatar" : "profile");
+  useEffect(() => {
+    if (searchParams.get("tab") === "avatar") setTab("avatar");
+  }, [searchParams]);
   const { user, refreshProfile } = useUser();
-  const { animationsEnabled, setAnimationsEnabled, loading: animationLoading } = useAnimations();
   const [allowMatching, setAllowMatching] = useState<boolean>(true);
   const [preferences, matchingLoading] = useWorkspaceQuery(
     "preferences:participation",
@@ -370,554 +376,463 @@ function SettingPage() {
 
   if (!user || adminCheckLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div
+        className="flex min-h-[320px] flex-col items-center justify-center gap-3 px-4 text-sm text-muted-foreground"
+        role="status"
+      >
         <div
-          className="settings-enter w-full max-w-md border border-border bg-card/80 px-8 py-10"
-          style={{ animationDelay: "0.05s" }}
-        >
-          <div className="flex flex-col items-center gap-5">
-            <div
-              className="h-11 w-11 animate-spin rounded-full border-2 border-border border-t-brand"
-              aria-hidden
-            />
-            <div className="text-center">
-              <p className="settings-display text-lg font-semibold text-foreground">Loading</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {!user ? "Getting user information" : "Checking permissions"}
-              </p>
-            </div>
-          </div>
-        </div>
+          className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-brand"
+          aria-hidden
+        />
+        {!user ? "Getting user information…" : "Checking permissions…"}
       </div>
     );
   }
 
-  const fieldLabel =
-    "text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground";
+  const fieldLabel = "text-sm font-medium text-foreground";
+  const profileRow =
+    "grid items-center gap-2 py-4 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] sm:gap-4";
+  const tabClass =
+    "flex min-h-10 flex-1 justify-center gap-2 rounded-md px-3 py-2 text-sm transition-colors !shadow-none hover:bg-muted hover:text-foreground data-[state=active]:bg-sidebar-accent data-[state=active]:text-sidebar-accent-foreground lg:justify-start";
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <input
         ref={avatarFileInputRef}
         type="file"
         accept="image/*"
-        className="sr-only"
-        aria-hidden
+        className="hidden"
         onChange={handleAvatarFileChange}
       />
 
-      {/* Hero: asymmetric grid, single avatar + actions */}
-      <header className="relative overflow-hidden border-b border-border bg-muted/40">
-        <div
-          className="pointer-events-none absolute -right-24 top-1/2 h-[min(120vw,520px)] w-[min(120vw,520px)] -translate-y-1/2 rotate-[18deg] rounded-[2.5rem] bg-muted/50"
-          aria-hidden
-        />
-        <div className="relative mx-auto max-w-6xl px-4 py-10 md:px-8 md:py-14">
-          <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
-            <div className="settings-enter max-w-xl space-y-4" style={{ animationDelay: "0.08s" }}>
-              <p className={fieldLabel}>Afora · Account</p>
-              <div className="flex flex-wrap items-end gap-4">
-                <h1 className="font-app-display text-4xl leading-[0.95] text-foreground md:text-5xl">
-                  Settings
-                </h1>
-                <span className="hidden h-px flex-1 min-w-[3rem] bg-border sm:block" aria-hidden />
-              </div>
-            </div>
-
-            <div
-              className="settings-enter relative flex flex-col items-center gap-4 lg:-mt-4 lg:items-end"
-              style={{ animationDelay: "0.18s" }}
-            >
-              <div className="relative">
-                <div
-                  className="absolute -inset-3 -z-10 rotate-6 rounded-3xl bg-muted"
-                  aria-hidden
-                />
-                <Avatar className="h-28 w-28 rounded-2xl">
-                  <AvatarImage
-                    src={user.image || ""}
-                    alt={user.name || "User Avatar"}
-                    className="rounded-2xl object-cover"
-                  />
-                  <AvatarFallback className="settings-display rounded-2xl bg-muted text-3xl font-bold text-foreground">
-                    {user.name?.charAt(0) || user.email?.charAt(0) || "U"}
-                  </AvatarFallback>
-                </Avatar>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm lg:justify-end">
-                <button
-                  type="button"
-                  disabled={avatarUploading}
-                  onClick={openAvatarPicker}
-                  className="text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline disabled:pointer-events-none disabled:opacity-50"
-                >
-                  {avatarUploading ? "Uploading…" : "Change photo"}
-                </button>
-                {user.image ? (
-                  <>
-                    <span className="text-muted-foreground/40" aria-hidden>
-                      ·
-                    </span>
-                    <button
-                      type="button"
-                      disabled={avatarUploading}
-                      onClick={handleRemoveAvatar}
-                      className="text-muted-foreground underline-offset-2 transition-colors hover:text-destructive hover:underline disabled:pointer-events-none disabled:opacity-50"
-                    >
-                      Remove
-                    </button>
-                  </>
-                ) : null}
-              </div>
-              <div className="w-full border-t border-border pt-4 text-center lg:text-right">
-                <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-end">
-                  <p className="settings-display text-xl font-bold text-foreground">
-                    {user.name || "User"}
-                  </p>
-                  <Badge
-                    variant="secondary"
-                    className="rounded-sm border border-emerald-500/20 bg-emerald-500/10 px-2 py-0 text-[0.65rem] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300"
-                  >
-                    Verified
-                  </Badge>
-                </div>
-                <p className="mt-1 break-all text-sm text-muted-foreground">
-                  {user.email || "No email set"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+      <header className="mb-6">
+        <h1 className="font-app-display text-2xl text-foreground">Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Manage your account and preferences.</p>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 py-10 md:px-8">
-        <Tabs
-          defaultValue="profile"
-          className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-14"
-        >
-          <TabsList
-            className="settings-enter flex h-auto w-full flex-shrink-0 flex-row gap-1 rounded-xl bg-muted p-1.5 backdrop-blur-sm lg:w-52 lg:flex-col lg:items-stretch"
-            style={{ animationDelay: "0.22s" }}
-          >
-            <TabsTrigger
-              value="profile"
-              className="settings-display flex flex-1 justify-center gap-2 rounded-lg border border-transparent px-3 py-2.5 text-sm font-semibold data-[state=active]:bg-background lg:justify-start lg:border-l-[3px] lg:border-l-transparent lg:pl-3 lg:data-[state=active]:border-l-brand"
-            >
-              <User className="h-4 w-4 opacity-70" />
-              Profile
+      <Tabs
+        value={tab}
+        onValueChange={setTab}
+        className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8"
+      >
+        <TabsList className="flex h-auto w-full flex-shrink-0 flex-wrap gap-1 bg-transparent p-0 lg:w-44 lg:flex-col lg:items-stretch">
+          <TabsTrigger value="profile" className={tabClass}>
+            <User className="h-4 w-4 opacity-70" />
+            Profile
+          </TabsTrigger>
+          <TabsTrigger value="preferences" className={tabClass}>
+            <Sparkles className="h-4 w-4 opacity-70" />
+            Preferences
+          </TabsTrigger>
+          <TabsTrigger value="avatar" className={tabClass}>
+            <Sparkles className="h-4 w-4 opacity-70" /> Avatar
+          </TabsTrigger>
+          {isAdmin && (
+            <TabsTrigger value="admin" className={tabClass}>
+              <Shield className="h-4 w-4 opacity-70" />
+              Admin
             </TabsTrigger>
-            <TabsTrigger
-              value="preferences"
-              className="settings-display flex flex-1 justify-center gap-2 rounded-lg border border-transparent px-3 py-2.5 text-sm font-semibold data-[state=active]:bg-background lg:justify-start lg:border-l-[3px] lg:border-l-transparent lg:pl-3 lg:data-[state=active]:border-l-brand"
-            >
-              <Sparkles className="h-4 w-4 opacity-70" />
-              Preferences
-            </TabsTrigger>
-            {isAdmin && (
-              <TabsTrigger
-                value="admin"
-                className="settings-display flex flex-1 justify-center gap-2 rounded-lg border border-transparent px-3 py-2.5 text-sm font-semibold data-[state=active]:bg-background lg:justify-start lg:border-l-[3px] lg:border-l-transparent lg:pl-3 lg:data-[state=active]:border-l-brand"
-              >
-                <Shield className="h-4 w-4 opacity-70" />
-                Admin
-              </TabsTrigger>
-            )}
-          </TabsList>
+          )}
+        </TabsList>
 
-          <div className="min-w-0 flex-1 space-y-8">
-            <TabsContent value="profile" className="mt-0 space-y-8 focus-visible:outline-none">
-              <Card
-                className="settings-enter overflow-hidden border border-border bg-card/90 backdrop-blur-sm"
-                style={{ animationDelay: "0.28s" }}
-              >
-                <CardHeader className="space-y-2 border-b border-border px-6 py-6 md:px-8">
-                  <CardTitle className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
-                    <User className="h-5 w-5 shrink-0 text-brand" aria-hidden />
-                    Personal profile
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <section className="px-6 py-6 md:px-8" aria-labelledby="personal-profile-heading">
-                    <form onSubmit={handleProfileSubmit(onProfileSubmit)} className="space-y-5">
-                      <h3 id="personal-profile-heading" className="sr-only">
-                        Profile and preferences
-                      </h3>
-
-                      <div className="space-y-4">
-                        <p className={fieldLabel}>General</p>
-                        <div className="space-y-1.5">
-                          <Label
-                            htmlFor={
-                              profileEditField === "name" ? "settings-display-name" : undefined
-                            }
-                            className={fieldLabel}
-                          >
-                            Name
-                          </Label>
-                          {profileEditField === "name" ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Input
-                                id="settings-display-name"
-                                autoComplete="name"
-                                placeholder="Your name"
-                                className="h-10 w-full min-w-0 max-w-[16rem] sm:w-[16rem]"
-                                {...displayNameInputProps}
-                                ref={(el) => {
-                                  rhfDisplayNameRef(el);
-                                  nameInputRef.current = el;
-                                }}
-                              />
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="shrink-0 self-start text-muted-foreground sm:self-center"
-                                onClick={cancelProfileInlineEdit}
-                              >
-                                Cancel
-                              </Button>
-                            </div>
-                          ) : (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="min-h-9 max-w-[calc(100%-2.5rem)] truncate py-2 text-base font-medium leading-snug text-foreground">
-                                {(displayNameWatch && displayNameWatch.trim()) || "Not set"}
-                              </p>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
-                                onClick={() => setProfileEditField("name")}
-                                aria-label="Edit name"
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          )}
-                          {profileErrors.displayName && (
-                            <span className="text-sm text-destructive">
-                              {profileErrors.displayName.message}
-                            </span>
-                          )}
-                        </div>
-                        <dl className="space-y-4">
-                          <div>
-                            <dt className={fieldLabel}>Email</dt>
-                            <dd className="mt-1.5 break-all text-base text-foreground">
-                              {user.email || "Not set"}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className={fieldLabel}>Account status</dt>
-                            <dd className="mt-1.5">
-                              <Badge
-                                variant="secondary"
-                                className="rounded-sm border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300"
-                              >
-                                Verified
-                              </Badge>
-                            </dd>
-                          </div>
-                        </dl>
-
-                        <div className="space-y-1.5">
-                          <Label
-                            htmlFor={
-                              profileEditField === "portfolio"
-                                ? "settings-portfolio-url"
-                                : undefined
-                            }
-                            className={fieldLabel}
-                          >
-                            Portfolio Page
-                          </Label>
-                          {profileEditField === "portfolio" ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Input
-                                id="settings-portfolio-url"
-                                type="text"
-                                inputMode="url"
-                                autoComplete="url"
-                                placeholder="linkedin.com/in/your-name"
-                                className="h-10 w-full min-w-0 max-w-md"
-                                {...register("portfolioUrl", {
-                                  validate: (value) => {
-                                    try {
-                                      normalizePortfolioUrl(value);
-                                      return true;
-                                    } catch {
-                                      return "Enter a valid link";
-                                    }
-                                  },
-                                })}
-                              />
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="shrink-0 self-start text-muted-foreground sm:self-center"
-                                onClick={cancelProfileInlineEdit}
-                              >
-                                Cancel
-                              </Button>
-                            </div>
-                          ) : (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="min-h-9 max-w-[calc(100%-2.5rem)] truncate py-2 text-base font-medium leading-snug text-foreground">
-                                {watch("portfolioUrl")?.trim() || "Not set"}
-                              </p>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
-                                onClick={() => setProfileEditField("portfolio")}
-                                aria-label="Edit portfolio page"
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          )}
-                          {profileErrors.portfolioUrl && (
-                            <span className="text-sm text-destructive">
-                              {profileErrors.portfolioUrl.message}
-                            </span>
-                          )}
-                        </div>
-
-                        {DEMO_SELECT_FIELDS.map(({ key, label, options, inputId }) => {
-                          const isOpen = profileEditField === key;
-                          const value = watch(key);
-                          const fieldError = profileErrors[key];
-                          return (
-                            <div key={key} className="space-y-1.5">
-                              <Label htmlFor={isOpen ? inputId : undefined} className={fieldLabel}>
-                                {label}
-                              </Label>
-                              {isOpen ? (
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <Select
-                                    value={value || undefined}
-                                    onValueChange={(v) =>
-                                      setProfileValue(key, v, {
-                                        shouldDirty: true,
-                                      })
-                                    }
-                                  >
-                                    <SelectTrigger
-                                      id={inputId}
-                                      className="h-10 w-full min-w-0 max-w-[16rem] bg-background sm:w-[16rem]"
-                                    >
-                                      <SelectValue placeholder={`Select ${label.toLowerCase()}`} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {options.map((opt) => (
-                                        <SelectItem key={opt} value={opt}>
-                                          {opt}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="shrink-0 self-start text-muted-foreground sm:self-center"
-                                    onClick={cancelProfileInlineEdit}
-                                  >
-                                    Cancel
-                                  </Button>
-                                </div>
-                              ) : (
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <p className="min-h-9 max-w-[calc(100%-2.5rem)] truncate py-2 text-base font-medium leading-snug text-foreground">
-                                    {value?.trim() || "Not set"}
-                                  </p>
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
-                                    onClick={() => setProfileEditField(key)}
-                                    aria-label={`Edit ${label.toLowerCase()}`}
-                                  >
-                                    <Pencil className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              )}
-                              {fieldError && (
-                                <span className="text-sm text-destructive">
-                                  {fieldError.message}
-                                </span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="flex justify-end border-t border-border pt-6">
-                        <Button
-                          type="submit"
-                          disabled={profileSubmitting}
-                          className="rounded-md bg-foreground px-6 font-semibold text-background hover:bg-foreground/85"
-                        >
-                          {profileSubmitting ? "Saving…" : "Save profile"}
-                        </Button>
-                      </div>
-                    </form>
-                  </section>
-                </CardContent>
-              </Card>
-              <RecoveryCodeSettings />
-            </TabsContent>
-
-            <TabsContent value="preferences" className="mt-0 space-y-8 focus-visible:outline-none">
-              <Card
-                className="settings-enter overflow-hidden border border-border bg-card/90 backdrop-blur-sm"
-                style={{ animationDelay: "0.28s" }}
-              >
-                <CardHeader className="space-y-2 border-b border-border px-6 py-6 md:px-8">
-                  <CardTitle className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
-                    <Sparkles className="h-5 w-5 shrink-0 text-brand" aria-hidden />
-                    Preferences
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="px-6 py-6 md:px-8">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                    <div className="min-w-0">
-                      <Label
-                        htmlFor="animation-switch"
-                        className="flex cursor-pointer items-center gap-2 text-base font-medium text-foreground"
+        <div className="min-w-0 flex-1">
+          <TabsContent value="avatar" className="mt-0">
+            <MascotSettings />
+          </TabsContent>
+          <TabsContent value="profile" className="mt-0 space-y-5">
+            <Card>
+              <CardHeader className="border-b border-border px-5 py-5 sm:px-6">
+                <CardTitle className="text-lg font-semibold tracking-tight">
+                  Personal profile
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-5 pb-0 pt-0 sm:px-6">
+                <div className={profileRow}>
+                  <span className={fieldLabel}>Profile photo</span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Avatar className="h-14 w-14">
+                      <AvatarImage
+                        src={user.image || ""}
+                        alt={user.name || "User avatar"}
+                        className="object-cover"
+                      />
+                      <AvatarFallback className="bg-muted text-lg font-semibold text-muted-foreground">
+                        {(user.name?.charAt(0) || user.email?.charAt(0) || "U").toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={avatarUploading}
+                        onClick={openAvatarPicker}
                       >
-                        <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                        Celebration animations
-                      </Label>
-                      <p className="mt-0.5 text-sm text-muted-foreground">
-                        {animationsEnabled
-                          ? "Confetti and task-complete animation on tasks, claims, and surveys."
-                          : "Effects are turned off."}
-                      </p>
+                        {avatarUploading ? "Uploading…" : "Change photo"}
+                      </Button>
+                      {user.image && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={avatarUploading}
+                          onClick={handleRemoveAvatar}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          Remove
+                        </Button>
+                      )}
                     </div>
-                    <Switch
-                      id="animation-switch"
-                      checked={animationsEnabled}
-                      onCheckedChange={setAnimationsEnabled}
-                      disabled={animationLoading}
-                      className="shrink-0"
-                    />
+                  </div>
+                </div>
+                <form
+                  onSubmit={handleProfileSubmit(onProfileSubmit)}
+                  className="divide-y divide-border border-t border-border"
+                >
+                  <div className={profileRow}>
+                    <Label
+                      htmlFor={profileEditField === "name" ? "settings-display-name" : undefined}
+                      className={fieldLabel}
+                    >
+                      Name
+                    </Label>
+                    <div className="min-w-0">
+                      {profileEditField === "name" ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Input
+                            id="settings-display-name"
+                            autoComplete="name"
+                            placeholder="Your name"
+                            disabled={profileSubmitting}
+                            className="h-9 min-w-0 flex-1 basis-40"
+                            {...displayNameInputProps}
+                            ref={(el) => {
+                              rhfDisplayNameRef(el);
+                              nameInputRef.current = el;
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={profileSubmitting}
+                            onClick={cancelProfileInlineEdit}
+                          >
+                            Cancel
+                          </Button>
+                          <Button type="submit" size="sm" disabled={profileSubmitting}>
+                            {profileSubmitting ? "Saving…" : "Save"}
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="min-w-0 break-words text-sm text-foreground">
+                            {displayNameWatch?.trim() || "Not set"}
+                          </p>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="shrink-0 text-muted-foreground"
+                            disabled={profileEditField !== null}
+                            onClick={() => setProfileEditField("name")}
+                            aria-label="Edit name"
+                          >
+                            <Pencil /> Edit
+                          </Button>
+                        </div>
+                      )}
+                      {profileEditField === "name" && profileErrors.displayName && (
+                        <p className="mt-2 text-sm text-destructive">
+                          {profileErrors.displayName.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className={profileRow}>
+                    <span className={fieldLabel}>Email</span>
+                    <p className="min-w-0 break-words text-sm text-foreground">
+                      {user.email || "Not set"}
+                    </p>
+                  </div>
+                  <div className={profileRow}>
+                    <span className={fieldLabel}>Account status</span>
+                    <div>
+                      <Badge
+                        variant="secondary"
+                        className="border border-emerald-500/20 bg-emerald-500/10 text-xs font-medium text-emerald-800 dark:text-emerald-300"
+                      >
+                        Verified
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className={profileRow}>
+                    <Label
+                      htmlFor={
+                        profileEditField === "portfolio" ? "settings-portfolio-url" : undefined
+                      }
+                      className={fieldLabel}
+                    >
+                      Portfolio page
+                    </Label>
+                    <div className="min-w-0">
+                      {profileEditField === "portfolio" ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Input
+                            id="settings-portfolio-url"
+                            autoFocus
+                            type="text"
+                            inputMode="url"
+                            autoComplete="url"
+                            placeholder="linkedin.com/in/your-name"
+                            disabled={profileSubmitting}
+                            className="h-9 min-w-0 flex-1 basis-40"
+                            {...register("portfolioUrl", {
+                              validate: (value) => {
+                                try {
+                                  normalizePortfolioUrl(value);
+                                  return true;
+                                } catch {
+                                  return "Enter a valid link";
+                                }
+                              },
+                            })}
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={profileSubmitting}
+                            onClick={cancelProfileInlineEdit}
+                          >
+                            Cancel
+                          </Button>
+                          <Button type="submit" size="sm" disabled={profileSubmitting}>
+                            {profileSubmitting ? "Saving…" : "Save"}
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-3">
+                          <p
+                            className={
+                              watch("portfolioUrl")?.trim()
+                                ? "min-w-0 break-all text-sm text-foreground"
+                                : "text-sm text-muted-foreground"
+                            }
+                          >
+                            {watch("portfolioUrl")?.trim() || "Not set"}
+                          </p>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="shrink-0 text-muted-foreground"
+                            disabled={profileEditField !== null}
+                            onClick={() => setProfileEditField("portfolio")}
+                            aria-label="Edit portfolio page"
+                          >
+                            <Pencil /> Edit
+                          </Button>
+                        </div>
+                      )}
+                      {profileEditField === "portfolio" && profileErrors.portfolioUrl && (
+                        <p className="mt-2 text-sm text-destructive">
+                          {profileErrors.portfolioUrl.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {DEMO_SELECT_FIELDS.map(({ key, label, options, inputId }) => {
+                    const isOpen = profileEditField === key;
+                    const value = watch(key);
+                    return (
+                      <div key={key} className={profileRow}>
+                        <Label htmlFor={isOpen ? inputId : undefined} className={fieldLabel}>
+                          {label}
+                        </Label>
+                        <div className="min-w-0">
+                          {isOpen ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Select
+                                value={value || undefined}
+                                disabled={profileSubmitting}
+                                onValueChange={(v) =>
+                                  setProfileValue(key, v, { shouldDirty: true })
+                                }
+                              >
+                                <SelectTrigger
+                                  id={inputId}
+                                  className="h-9 min-w-0 flex-1 basis-40 bg-background"
+                                >
+                                  <SelectValue placeholder={`Select ${label.toLowerCase()}`} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {options.map((opt) => (
+                                    <SelectItem key={opt} value={opt}>
+                                      {opt}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={profileSubmitting}
+                                onClick={cancelProfileInlineEdit}
+                              >
+                                Cancel
+                              </Button>
+                              <Button type="submit" size="sm" disabled={profileSubmitting}>
+                                {profileSubmitting ? "Saving…" : "Save"}
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between gap-3">
+                              <p
+                                className={
+                                  value?.trim()
+                                    ? "min-w-0 break-words text-sm text-foreground"
+                                    : "text-sm text-muted-foreground"
+                                }
+                              >
+                                {value?.trim() || "Not set"}
+                              </p>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="shrink-0 text-muted-foreground"
+                                disabled={profileEditField !== null}
+                                onClick={() => setProfileEditField(key)}
+                                aria-label={`Edit ${label.toLowerCase()}`}
+                              >
+                                <Pencil /> Edit
+                              </Button>
+                            </div>
+                          )}
+                          {isOpen && profileErrors[key] && (
+                            <p className="mt-2 text-sm text-destructive">
+                              {profileErrors[key]?.message}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </form>
+              </CardContent>
+            </Card>
+            <RecoveryCodeSettings />
+          </TabsContent>
+
+          <TabsContent value="preferences" className="mt-0 space-y-5">
+            <WorkspacePreferenceSettings />
+          </TabsContent>
+
+          {isAdmin && (
+            <TabsContent value="admin" className="mt-0 space-y-5">
+              <Card>
+                <CardHeader className="border-b border-border px-5 py-5 sm:px-6">
+                  <CardTitle className="text-lg font-semibold tracking-tight">
+                    Admin participation
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-5 pb-0 pt-0 sm:px-6">
+                  <div className="divide-y divide-border">
+                    <div className="flex items-start justify-between gap-4 py-4 sm:items-center">
+                      <div className="min-w-0">
+                        <Label
+                          htmlFor="admin-all-switch"
+                          className="cursor-pointer text-sm font-medium text-foreground"
+                        >
+                          All participation options
+                        </Label>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                          Turn every switch below on or off at once.
+                        </p>
+                      </div>
+                      <Switch
+                        id="admin-all-switch"
+                        checked={allowMatching && allowTaskAssignment && allowGroupEvaluation}
+                        onCheckedChange={(checked) => void handleAllAdminParticipation(checked)}
+                        disabled={matchingLoading || adminBulkLoading}
+                        className="shrink-0"
+                      />
+                    </div>
+                    <div className="flex items-start justify-between gap-4 py-4 sm:items-center">
+                      <div className="min-w-0">
+                        <Label
+                          htmlFor="matching-switch"
+                          className="cursor-pointer text-sm font-medium text-foreground"
+                        >
+                          Include admin in matching
+                        </Label>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                          {allowMatching
+                            ? "Counted in team matching."
+                            : "Not included in matching."}
+                        </p>
+                      </div>
+                      <Switch
+                        id="matching-switch"
+                        checked={allowMatching}
+                        onCheckedChange={handleMatchingPreferenceChange}
+                        disabled={matchingLoading || adminBulkLoading}
+                        className="shrink-0"
+                      />
+                    </div>
+                    <div className="flex items-start justify-between gap-4 py-4 sm:items-center">
+                      <div className="min-w-0">
+                        <Label
+                          htmlFor="task-assignment-switch"
+                          className="cursor-pointer text-sm font-medium text-foreground"
+                        >
+                          Include admin in task generation
+                        </Label>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                          {allowTaskAssignment
+                            ? "Eligible for auto-assigned tasks."
+                            : "Excluded from auto-assignment."}
+                        </p>
+                      </div>
+                      <Switch
+                        id="task-assignment-switch"
+                        checked={allowTaskAssignment}
+                        onCheckedChange={handleTaskAssignmentPreferenceChange}
+                        disabled={adminBulkLoading}
+                        className="shrink-0"
+                      />
+                    </div>
+                    <div className="flex items-start justify-between gap-4 py-4 sm:items-center">
+                      <div className="min-w-0">
+                        <Label
+                          htmlFor="evaluation-switch"
+                          className="cursor-pointer text-sm font-medium text-foreground"
+                        >
+                          Include admin in compatibility report
+                        </Label>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                          {allowGroupEvaluation
+                            ? "Included in compatibility and performance reports."
+                            : "Excluded from those reports."}
+                        </p>
+                      </div>
+                      <Switch
+                        id="evaluation-switch"
+                        checked={allowGroupEvaluation}
+                        onCheckedChange={handleGroupEvaluationPreferenceChange}
+                        disabled={adminBulkLoading}
+                        className="shrink-0"
+                      />
+                    </div>
                   </div>
                 </CardContent>
               </Card>
             </TabsContent>
-
-            {isAdmin && (
-              <TabsContent value="admin" className="mt-0 space-y-8 focus-visible:outline-none">
-                <Card
-                  className="settings-enter border border-border bg-card/85 backdrop-blur-sm"
-                  style={{ animationDelay: "0.28s" }}
-                >
-                  <CardHeader className="space-y-1 border-b border-border pb-6">
-                    <CardTitle className="settings-display flex items-center gap-2 text-2xl font-bold">
-                      <Settings className="h-5 w-5 text-brand" />
-                      Admin participation
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-6">
-                    <div className="divide-y divide-border rounded-lg border border-border">
-                      <div className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                        <div className="min-w-0">
-                          <Label
-                            htmlFor="admin-all-switch"
-                            className="cursor-pointer text-base font-medium text-foreground"
-                          >
-                            All participation options
-                          </Label>
-                          <p className="mt-0.5 text-sm text-muted-foreground">
-                            Turn every switch below on or off at once.
-                          </p>
-                        </div>
-                        <Switch
-                          id="admin-all-switch"
-                          checked={allowMatching && allowTaskAssignment && allowGroupEvaluation}
-                          onCheckedChange={(checked) => void handleAllAdminParticipation(checked)}
-                          disabled={matchingLoading || adminBulkLoading}
-                          className="shrink-0"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                        <div className="min-w-0">
-                          <Label
-                            htmlFor="matching-switch"
-                            className="cursor-pointer text-base font-medium text-foreground"
-                          >
-                            Include admin in matching
-                          </Label>
-                          <p className="mt-0.5 text-sm text-muted-foreground">
-                            {allowMatching
-                              ? "Counted in team matching."
-                              : "Not included in matching."}
-                          </p>
-                        </div>
-                        <Switch
-                          id="matching-switch"
-                          checked={allowMatching}
-                          onCheckedChange={handleMatchingPreferenceChange}
-                          disabled={matchingLoading || adminBulkLoading}
-                          className="shrink-0"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                        <div className="min-w-0">
-                          <Label
-                            htmlFor="task-assignment-switch"
-                            className="cursor-pointer text-base font-medium text-foreground"
-                          >
-                            Include admin in task generation
-                          </Label>
-                          <p className="mt-0.5 text-sm text-muted-foreground">
-                            {allowTaskAssignment
-                              ? "Eligible for auto-assigned tasks."
-                              : "Excluded from auto-assignment."}
-                          </p>
-                        </div>
-                        <Switch
-                          id="task-assignment-switch"
-                          checked={allowTaskAssignment}
-                          onCheckedChange={handleTaskAssignmentPreferenceChange}
-                          disabled={adminBulkLoading}
-                          className="shrink-0"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                        <div className="min-w-0">
-                          <Label
-                            htmlFor="evaluation-switch"
-                            className="cursor-pointer text-base font-medium text-foreground"
-                          >
-                            Include admin in compatibility report
-                          </Label>
-                          <p className="mt-0.5 text-sm text-muted-foreground">
-                            {allowGroupEvaluation
-                              ? "Included in compatibility and performance reports."
-                              : "Excluded from those reports."}
-                          </p>
-                        </div>
-                        <Switch
-                          id="evaluation-switch"
-                          checked={allowGroupEvaluation}
-                          onCheckedChange={handleGroupEvaluationPreferenceChange}
-                          disabled={adminBulkLoading}
-                          className="shrink-0"
-                        />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            )}
-          </div>
-        </Tabs>
-      </div>
+          )}
+        </div>
+      </Tabs>
     </div>
   );
 }

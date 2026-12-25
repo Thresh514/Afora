@@ -73,6 +73,7 @@ export const users = afora.table(
     displayName: text("display_name"),
     avatarUrl: text("avatar_url"),
     avatarObjectId: uuid("avatar_object_id"),
+    mascotConfig: jsonb("mascot_config").$type<import("@/lib/mascot").MascotConfig>(),
     gender: text(),
     demographic: text(),
     portfolioUrl: text("portfolio_url"),
@@ -119,6 +120,16 @@ export const users = afora.table(
     check("users_check", sql`(profile_state = 'unlinked_legacy'::text) OR (email IS NOT NULL)`),
   ]
 );
+
+export const userWorkspacePreferences = afora.table("user_workspace_preferences", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  preferences: jsonb("preferences")
+    .$type<import("@/lib/workspace-preferences").WorkspacePreferencePatch>()
+    .default({})
+    .notNull(),
+});
 
 export const authRecoveryCodes = afora.table(
   "auth_recovery_codes",
@@ -925,4 +936,56 @@ export const meetingCheckIns = afora.table(
       name: "meeting_check_ins_scope_pk",
     }),
   ]
+);
+
+export const dailyQuests = afora.table(
+  "daily_quests",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    day: date().notNull(),
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true, mode: "string" }),
+    completedAt: timestamp("completed_at", { withTimezone: true, mode: "string" }),
+    goodThings: text("good_things").array(),
+    badThings: text("bad_things").array(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.day], name: "daily_quests_pk" }),
+    check(
+      "daily_quests_answers_check",
+      sql`(${table.completedAt} IS NULL AND ${table.goodThings} IS NULL AND ${table.badThings} IS NULL) OR (${table.completedAt} IS NOT NULL AND ${table.goodThings} IS NOT NULL AND ${table.badThings} IS NOT NULL AND cardinality(${table.goodThings}) = 3 AND cardinality(${table.badThings}) = 3)`
+    ),
+  ]
+);
+
+export const taskPriorities = afora.table(
+  "task_priorities",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => tasks.id, { onDelete: "cascade" }),
+    priority: integer(),
+    rank: integer().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.taskId], name: "task_priorities_pk" }),
+    check("task_priorities_priority_check", sql`${table.priority} BETWEEN 0 AND 3`),
+    check("task_priorities_rank_check", sql`${table.rank} >= 0`),
+  ]
+);
+
+export const mascotRewards = afora.table(
+  "mascot_rewards",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    source: text().notNull(),
+    points: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.source] })]
 );

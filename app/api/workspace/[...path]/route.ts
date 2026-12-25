@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { getWorkspacePreferences } from "@/lib/server/services/workspace-preferences";
 import * as notifications from "@/lib/server/services/notifications";
 import * as queries from "@/lib/server/services/queries";
 import * as teams from "@/lib/server/services/teams";
 import * as tasks from "@/lib/server/services/tasks";
 import * as analytics from "@/lib/server/services/analytics";
 import * as users from "@/lib/server/services/users";
+import * as dailyQuests from "@/lib/server/services/daily-quests";
 import * as meetings from "@/lib/server/services/meetings";
 import * as groups from "@/lib/server/services/groups";
 import * as files from "@/lib/server/services/files";
@@ -16,6 +18,7 @@ export const dynamic = "force-dynamic";
 
 type Route = [pattern: string, load: (ids: string[], search: URLSearchParams) => Promise<unknown>];
 const routes: Route[] = [
+  ["me/daily-quest", (_, search) => dailyQuests.getDailyQuest(search.get("tz") || "UTC")],
   ["me/meetings", () => meetings.getMyMeetings()],
   [
     "meetings/:meeting/check-ins",
@@ -32,6 +35,7 @@ const routes: Route[] = [
   ["me/group-admin", () => queries.getIsGroupAdmin()],
   ["me/notifications", () => notifications.getMyNotifications()],
   ["me/preferences/participation", () => users.getUserMatchingPreference()],
+  ["me/preferences/workspace", () => getWorkspacePreferences()],
   ["me/preferences/animations", () => users.getAnimationPreference()],
   ["me/tasks", (_, search) => tasks.getUserIncompleteTasks(search.get("q") || undefined)],
   [

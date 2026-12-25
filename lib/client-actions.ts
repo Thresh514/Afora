@@ -53,3 +53,5 @@ export const markNotificationRead = mutation(server.markNotificationRead);
 export const saveMeeting = mutation(server.saveMeeting);
 export const deleteMeeting = mutation(server.deleteMeeting);
 export const saveMeetingCheckIn = mutation(server.saveMeetingCheckIn);
+
+export const setTaskPriority = mutation(server.setTaskPriority);

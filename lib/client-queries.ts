@@ -1,4 +1,5 @@
 "use client";
+import type * as workspacePreferences from "@/lib/server/services/workspace-preferences";
 import type * as notifications from "@/lib/server/services/notifications";
 import type * as queries from "@/lib/server/services/queries";
 import type * as teams from "@/lib/server/services/teams";
@@ -6,6 +7,7 @@ import type * as tasks from "@/lib/server/services/tasks";
 import type * as analytics from "@/lib/server/services/analytics";
 import type * as users from "@/lib/server/services/users";
 import type * as groups from "@/lib/server/services/groups";
+import type * as dailyQuests from "@/lib/server/services/daily-quests";
 import type * as meetings from "@/lib/server/services/meetings";
 import type * as files from "@/lib/server/services/files";
 
@@ -47,6 +49,9 @@ export const getMyNotifications = query<typeof notifications.getMyNotifications>
 );
 export const getUserMatchingPreference = query<typeof users.getUserMatchingPreference>(
   () => "me/preferences/participation"
+);
+export const getWorkspacePreferences = query<typeof workspacePreferences.getWorkspacePreferences>(
+  () => "me/preferences/workspace"
 );
 export const getAnimationPreference = query<typeof users.getAnimationPreference>(
   () => "me/preferences/animations"
@@ -153,4 +158,8 @@ export const getGroupMeetings = query<typeof meetings.getGroupMeetings>((group) 
 export const getMeetingCheckIns = query<typeof meetings.getMeetingCheckIns>(
   (id, occurrence, scopeVersion) =>
     `${path("meetings", id, "check-ins")}?${new URLSearchParams({ occurrence, scopeVersion: String(scopeVersion) })}`
+);
+
+export const getDailyQuest = query<typeof dailyQuests.getDailyQuest>((timeZone) =>
+  withSearch("me/daily-quest", "tz", timeZone)
 );

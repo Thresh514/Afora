@@ -794,30 +794,25 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                             </Reorder.Item>
                           ))}
                       </Reorder.Group>
-                      <div className="w-full flex items-center mt-4 gap-4">
+                      <div className="mt-4 flex w-full items-center gap-4">
                         <ReorderIcon dragControls={dragControl} />
-                        <div className="w-full block flex-1 p-4 bg-muted rounded-lg border border-dashed border-border hover:border-brand/40 transition-colors duration-300 cursor-pointer">
-                          <div className="flex w-full justify-between items-center">
-                            <Button
-                              variant="ghost"
-                              className="w-full flex justify-between items-center"
-                              onClick={() => {
-                                const newStage: Stage = {
-                                  id: "-1",
-                                  title: "New Stage",
-                                  order: reorderedStages.length,
-                                  tasksCompleted: 0,
-                                  totalTasks: 0,
-                                };
-                                setReorderedStages([...reorderedStages, newStage]);
-                              }}
-                            >
-                              <span className="w-full text-lg font-semibold text-muted-foreground">
-                                + New Stage
-                              </span>
-                            </Button>
-                          </div>
-                        </div>
+                        <button
+                          type="button"
+                          aria-label="Add Stage"
+                          className="workspace-focus flex min-h-16 w-full flex-1 items-center justify-center rounded-2xl border border-dashed border-border bg-transparent text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted/50 hover:text-foreground"
+                          onClick={() => {
+                            const newStage: Stage = {
+                              id: "-1",
+                              title: "New Stage",
+                              order: reorderedStages.length,
+                              tasksCompleted: 0,
+                              totalTasks: 0,
+                            };
+                            setReorderedStages([...reorderedStages, newStage]);
+                          }}
+                        >
+                          <Plus className="h-8 w-8" aria-hidden />
+                        </button>
                       </div>
                     </div>
                   ) : (
@@ -854,6 +849,73 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
                     </div>
                   )}
                 </div>
+              )}
+              {/* Add Stage Alert Dialog */}
+              {(!isEditing || stages.length === 0) && (
+                <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+                  <AlertDialogTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="Add Stage"
+                      className="workspace-focus flex min-h-16 w-full items-center justify-center rounded-2xl border border-dashed border-border bg-transparent text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted/50 hover:text-foreground"
+                    >
+                      <Plus className="h-8 w-8" aria-hidden />
+                    </button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="w-full max-w-md">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Add New Stage</AlertDialogTitle>
+                      <AlertDialogDescription className="sr-only">
+                        Add New Stage
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <div className="p-4">
+                      <Label htmlFor="stage-title" className="text-sm font-medium text-foreground">
+                        Stage Title
+                      </Label>
+                      <input
+                        id="stage-title"
+                        type="text"
+                        value={newStageTitle}
+                        onChange={(e) => setNewStageTitle(e.target.value)}
+                        placeholder="Enter stage title"
+                        className="w-full border border-border rounded-md p-2"
+                      />
+                    </div>
+                    <AlertDialogFooter>
+                      <Button onClick={() => setIsOpen(false)} variant="outline">
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={async () => {
+                          try {
+                            await updateStages(
+                              projId,
+                              [
+                                {
+                                  id: "-1",
+                                  title: newStageTitle,
+                                  order: reorderedStages.length,
+                                  tasksCompleted: 0,
+                                  totalTasks: 0,
+                                },
+                              ],
+                              []
+                            );
+                            toast.success("Stage added successfully!");
+                          } catch (error) {
+                            console.error("Error adding stage:", error);
+                            toast.error("Failed to add stage.");
+                          } finally {
+                            setIsOpen(false);
+                          }
+                        }}
+                      >
+                        Create Stage
+                      </Button>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               )}
             </div>
           </TabsContent>
@@ -1122,71 +1184,6 @@ const ProjectPage = ({ id, projId }: { id: string; projId: string }) => {
           </TabsContent>
         </Tabs>
       </div>
-
-      {/* Add Stage Alert Dialog */}
-      <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-        <AlertDialogTrigger asChild>
-          <Button
-            variant="default"
-            className="fixed bottom-4 right-4"
-            onClick={() => setIsOpen(true)}
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add Stage
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent className="w-full max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Add New Stage</AlertDialogTitle>
-            <AlertDialogDescription className="sr-only">Add New Stage</AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="p-4">
-            <Label htmlFor="stage-title" className="text-sm font-medium text-foreground">
-              Stage Title
-            </Label>
-            <input
-              id="stage-title"
-              type="text"
-              value={newStageTitle}
-              onChange={(e) => setNewStageTitle(e.target.value)}
-              placeholder="Enter stage title"
-              className="w-full border border-border rounded-md p-2"
-            />
-          </div>
-          <AlertDialogFooter>
-            <Button onClick={() => setIsOpen(false)} variant="outline">
-              Cancel
-            </Button>
-            <Button
-              onClick={async () => {
-                try {
-                  await updateStages(
-                    projId,
-                    [
-                      {
-                        id: "-1",
-                        title: newStageTitle,
-                        order: reorderedStages.length,
-                        tasksCompleted: 0,
-                        totalTasks: 0,
-                      },
-                    ],
-                    []
-                  );
-                  toast.success("Stage added successfully!");
-                } catch (error) {
-                  console.error("Error adding stage:", error);
-                  toast.error("Failed to add stage.");
-                } finally {
-                  setIsOpen(false);
-                }
-              }}
-            >
-              Create Stage
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {/* Remove Member Dialog */}
       <RemoveMemberDialog

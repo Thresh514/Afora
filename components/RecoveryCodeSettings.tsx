@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRound } from "lucide-react";
 import { generateAccountRecoveryCode } from "@/actions/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,15 +34,12 @@ export default function RecoveryCodeSettings() {
   }
 
   return (
-    <Card className="border border-border bg-card/90">
-      <CardHeader className="space-y-2 border-b border-border px-6 py-6 md:px-8">
-        <CardTitle className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-          <KeyRound className="size-5 shrink-0 text-brand" aria-hidden />
-          Account recovery
-        </CardTitle>
+    <Card>
+      <CardHeader className="border-b border-border px-5 py-5 sm:px-6">
+        <CardTitle className="text-lg font-semibold tracking-tight">Account recovery</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-start gap-4 px-6 py-6 sm:flex-row sm:items-center sm:justify-between md:px-8">
-        <p className="text-sm text-muted-foreground">
+      <CardContent className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
+        <p className="min-w-0 flex-1 basis-48 text-sm text-muted-foreground">
           Keep a one-time recovery code in case you lose access to Google sign-in.
         </p>
         <Dialog

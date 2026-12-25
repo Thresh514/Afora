@@ -499,7 +499,9 @@ export async function getUserIncompleteTasks(
     const user = await requireUser();
     const search = searchQuery?.trim().toLowerCase();
     const rows = await listUserIncompleteTaskRows(user.id);
-    const result = rows.map(({ task, stage, team, group }) => ({
+    const result = rows.map(({ task, stage, team, group, preference }) => ({
+      priority: preference?.priority ?? null,
+      priorityRank: preference?.rank ?? null,
       ...taskDto(task, user.email),
       projId: team.id,
       stageId: stage.id,

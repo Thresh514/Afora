@@ -16,7 +16,8 @@ export function useNotifications() {
   const key = user?.email ? `notifications:${user.email}` : null;
   const scope = user?.id || user?.email;
   const [items] = useWorkspaceQuery(key, getMyNotifications);
-  const notifications = items || [];
+  // Temporarily hide meeting notifications while the feature is disabled.
+  const notifications = (items || []).filter((notification) => notification.type !== "meeting");
   const queryClient = useQueryClient();
   const router = useRouter();
   const [markingAll, setMarkingAll] = useState(false);

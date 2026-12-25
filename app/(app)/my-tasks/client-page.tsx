@@ -13,8 +13,8 @@ function MyTasksContent() {
   const initialQuery = searchParams.get("q") || "";
   const [searchKeyword, setSearchKeyword] = useState(initialQuery);
   const search = initialQuery.trim();
-  const [result, loading, queryError] = useWorkspaceQuery(`my-tasks:${search}`, () =>
-    getUserIncompleteTasks(search || undefined)
+  const [result, loading, queryError] = useWorkspaceQuery("my-tasks:", () =>
+    getUserIncompleteTasks()
   );
   const tasks = result?.success ? result.tasks || [] : [];
   const error =
@@ -33,6 +33,7 @@ function MyTasksContent() {
   return (
     <MyTasksBoard
       searchKeyword={searchKeyword}
+      activeSearch={search}
       onSearchKeywordChange={setSearchKeyword}
       onSearch={handleSearch}
       loading={loading}
