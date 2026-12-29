@@ -44,9 +44,9 @@ export function useDailyQuest(enabled = true) {
     if (!result.success || !result.quest) throw new Error(result.message || "Unable to skip quest");
     await update(result.quest);
   }
-  async function complete(good: string[], bad: string[]) {
+  async function complete(good: string[], bad: string[], teamRating: number) {
     if (!clock || !quest) throw new Error("Quest is not ready");
-    const result = await completeDailyQuest(clock.timeZone, quest.day, good, bad);
+    const result = await completeDailyQuest(clock.timeZone, quest.day, good, bad, teamRating);
     if (!result.success || !result.quest)
       throw new Error(result.message || "Unable to complete quest");
     await update(result.quest);

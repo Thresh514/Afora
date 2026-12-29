@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type DragEvent, type ReactNode } from "react";
+import { useState, type DragEvent } from "react";
 import { GripVertical } from "lucide-react";
 import toast from "react-hot-toast";
 import { setTaskPriority } from "@/lib/client-actions";
@@ -27,12 +27,10 @@ function deadlineLabel(value: string) {
 export default function TaskPriorityBoard({
   tasks,
   compact = false,
-  searchControls,
   activeSearch = "",
 }: {
   tasks: UserTaskWithContext[];
   compact?: boolean;
-  searchControls?: ReactNode;
   activeSearch?: string;
 }) {
   const [dragging, setDragging] = useState<string | null>(null);
@@ -93,11 +91,12 @@ export default function TaskPriorityBoard({
         onDrop={(event) => drop(event, priority, task.id)}
         className={cn(
           "rounded-lg border border-border bg-card px-3 py-3 transition-colors",
+          !compact && "flex min-h-20 items-center gap-3 sm:px-4",
           dragging === task.id && "opacity-50",
           dragging && dragging !== task.id && "hover:border-orange-400"
         )}
       >
-        <div className="flex items-start gap-2">
+        <div className={cn("flex items-start gap-2", !compact && "min-w-0 flex-1 items-center")}>
           <GripVertical
             className="mt-0.5 size-4 shrink-0 cursor-grab text-muted-foreground/60"
             aria-hidden
@@ -119,7 +118,7 @@ export default function TaskPriorityBoard({
           </Link>
           {priority === 0 && <PlayfulIcon name="urgent" className="size-5" />}
         </div>
-        <div className="mt-2 pl-6">
+        <div className={cn(compact ? "mt-2 pl-6" : "shrink-0 whitespace-nowrap text-right")}>
           <span className="text-xs text-muted-foreground">{deadlineLabel(taskDeadline(task))}</span>
         </div>
       </article>
@@ -127,8 +126,8 @@ export default function TaskPriorityBoard({
   }
 
   return (
-    <section aria-label="Task prioritization" className={cn("space-y-4", compact && "space-y-3")}>
-      <div className={cn("grid grid-cols-1 gap-4", !compact && "sm:grid-cols-2")}>
+    <section aria-label="Task prioritization" className={compact ? "space-y-3" : "space-y-8"}>
+      <div className={cn("grid grid-cols-1", compact ? "gap-4" : "gap-6 lg:grid-cols-2 xl:gap-8")}>
         {PRIORITIES.map((priority) => {
           const entries = visible.filter((task) => taskPriority(task) === priority.id);
           const nextEntry = ordered
@@ -139,7 +138,7 @@ export default function TaskPriorityBoard({
               key={priority.id}
               className={cn(
                 "min-w-0 space-y-3 rounded-xl border border-border bg-card/60 p-4",
-                compact && "space-y-2 bg-muted/30 p-3",
+                compact ? "space-y-2 bg-muted/30 p-3" : "space-y-4 xl:p-5",
                 dragging && "border-dashed"
               )}
               onDragOver={(event) => {
@@ -183,7 +182,6 @@ export default function TaskPriorityBoard({
       )}
       {!compact && (
         <>
-          {searchControls}
           {moreTasks.length > 0 && (
             <div className="space-y-3" aria-label={search ? "Task search results" : "More tasks"}>
               {moreTasks.map(card)}

@@ -16,6 +16,7 @@ import { Progress } from "./ui/progress";
 import { useWorkspacePreferences } from "@/components/providers/WorkspacePreferencesProvider";
 import { useAnimations } from "./providers/AnimationContext";
 import type { DailyQuest } from "@/lib/daily-quest";
+import { cn } from "@/lib/utils";
 
 function QuestChest({ open, animate }: { open: boolean; animate: boolean }) {
   const duration = animate ? 0.38 : 0;
@@ -69,6 +70,14 @@ function QuestChest({ open, animate }: { open: boolean; animate: boolean }) {
   );
 }
 
+const teamRatingOptions = [
+  "Strongly disagree",
+  "Disagree",
+  "Neither agree nor disagree",
+  "Agree",
+  "Strongly agree",
+];
+
 function QuestForm({
   quest,
   onComplete,
@@ -76,26 +85,55 @@ function QuestForm({
   onClose,
 }: {
   quest: DailyQuest;
-  onComplete: (good: string[], bad: string[]) => Promise<void>;
+  onComplete: (good: string[], bad: string[], teamRating: number) => Promise<void>;
   onSkip: () => Promise<void>;
   onClose: () => void;
 }) {
   const [good, setGood] = useState(quest.completed ? quest.goodThings : ["", "", ""]);
-  const [bad, setBad] = useState(quest.completed ? quest.badThings : ["", "", ""]);
+  const [reflection, setReflection] = useState(quest.completed ? quest.badThings : ["", "", ""]);
+  const [teamRating, setTeamRating] = useState(quest.teamRating);
+  const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
-  const progress = [...good, ...bad].filter((value) => value.trim()).length;
-  async function submit() {
+  const completedPage = page === 3;
+  const section =
+    page === 0
+      ? {
+          title: "3 things that went well",
+          emoji: "😊",
+          description: "Celebrate the progress you made today, big or small.",
+          values: good,
+          set: setGood,
+        }
+      : {
+          title: "3 things worth reflecting on",
+          emoji: "🤔",
+          description:
+            "Think about what you learned, what surprised you, or what you might try differently next time.",
+          values: reflection,
+          set: setReflection,
+        };
+  const canAdvance =
+    quest.completed ||
+    (page === 2 ? teamRating !== null : section.values.every((value) => value.trim()));
+
+  async function advance() {
+    if (busy || !canAdvance) return;
+    if (page < 2 || quest.completed) {
+      setPage(page + 1);
+      return;
+    }
+    if (teamRating === null) return;
     setBusy(true);
     try {
-      await onComplete(good, bad);
-      toast.success("Daily quest complete! +10 reward points");
-      onClose();
+      await onComplete(good, reflection, teamRating);
+      setPage(3);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to save your quest");
     } finally {
       setBusy(false);
     }
   }
+
   async function skip() {
     if (busy) return;
     if (quest.completed || quest.dismissed) {
@@ -108,94 +146,188 @@ function QuestForm({
       onClose();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to skip");
-      onClose();
     } finally {
       setBusy(false);
     }
   }
+
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) void skip();
-      }}
-    >
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl p-6">
         <DialogHeader>
           <PlayfulIcon name="chest" className="size-14 mb-2" />
           <DialogTitle className="font-app-display text-2xl">
-            {quest.completed ? "Quest complete!" : "Your daily quest"}
+            {completedPage
+              ? "Complete Quest!"
+              : quest.completed
+                ? "Your completed quest"
+                : "Your daily quest"}
           </DialogTitle>
           <DialogDescription>
-            Take a moment to reflect on your day. Your answers are private to you.
+            {completedPage
+              ? "You've taken time to reflect on your day."
+              : "Take a moment to reflect on your day. Your answers are private to you."}
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-3">
-          <Progress value={(progress / 6) * 100} className="h-2 flex-1" />
-          <span className="text-sm text-muted-foreground tabular-nums">{progress}/6</span>
+          <Progress
+            value={((completedPage ? 3 : page + 1) / 3) * 100}
+            className="h-2 flex-1"
+            aria-label="Quest progress"
+          />
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {completedPage ? 3 : page + 1}/3
+          </span>
         </div>
-        <form
-          className="space-y-5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit();
-          }}
-        >
-          {(
-            [
-              { title: "3 things that went well", icon: "sun", values: good, set: setGood },
-              { title: "3 things that didn’t go well", icon: "moon", values: bad, set: setBad },
-            ] as const
-          ).map((section) => (
-            <fieldset key={section.title} disabled={quest.completed || busy} className="space-y-2">
-              <legend className="flex items-center gap-2 font-medium mb-2">
-                <PlayfulIcon name={section.icon} className="size-7" />
-                {section.title}
-              </legend>
-              {section.values.map((value, index) => (
-                <label key={index} className="flex items-center gap-3">
-                  <span className="w-4 shrink-0 text-center text-sm text-muted-foreground">
-                    {index + 1}
-                  </span>
-                  <Input
-                    aria-label={`${section.title}, item ${index + 1}`}
-                    required
-                    maxLength={1000}
-                    value={value}
-                    onChange={(event) =>
-                      section.set(
-                        section.values.map((entry, i) => (i === index ? event.target.value : entry))
-                      )
-                    }
-                    placeholder="Write a few words…"
-                  />
-                </label>
-              ))}
-            </fieldset>
-          ))}
-          <div className="flex items-center justify-end gap-2">
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => void skip()}>
-              {quest.completed ? "Close" : "Skip for now"}
-            </Button>
-            {!quest.completed && (
-              <Button type="submit" disabled={busy || progress !== 6}>
-                {busy ? "Saving…" : "Complete quest"}
+        {completedPage ? (
+          <div className="space-y-5">
+            <div className="flex flex-col items-center gap-3 py-8 text-center" role="status">
+              <CheckCircle2
+                className="size-12 text-green-600 dark:text-green-400"
+                aria-hidden="true"
+              />
+              <p className="text-lg font-medium">10 reward points earned!</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button type="button" variant="ghost" onClick={() => setPage(0)}>
+                Review answers
               </Button>
-            )}
+              <Button type="button" onClick={onClose}>
+                Exit
+              </Button>
+            </div>
           </div>
-        </form>
+        ) : (
+          <form
+            className="space-y-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void advance();
+            }}
+          >
+            {page < 2 ? (
+              <fieldset key={page} disabled={quest.completed || busy} className="space-y-3">
+                <legend className="flex items-center gap-2 text-lg font-medium">
+                  <span className="text-2xl" aria-hidden="true">
+                    {section.emoji}
+                  </span>
+                  {section.title}
+                </legend>
+                <p className="text-sm text-muted-foreground">{section.description}</p>
+                {section.values.map((value, index) => (
+                  <label key={index} className="flex items-center gap-3">
+                    <span className="w-4 shrink-0 text-center text-sm text-muted-foreground">
+                      {index + 1}
+                    </span>
+                    <Input
+                      aria-label={section.title + ", item " + (index + 1)}
+                      required
+                      maxLength={1000}
+                      value={value}
+                      onChange={(event) =>
+                        section.set(
+                          section.values.map((entry, i) =>
+                            i === index ? event.target.value : entry
+                          )
+                        )
+                      }
+                      placeholder="Write a few words…"
+                    />
+                  </label>
+                ))}
+              </fieldset>
+            ) : (
+              <fieldset disabled={quest.completed || busy} className="space-y-3">
+                <legend className="text-lg font-medium">Daily team question</legend>
+                <p className="font-medium">{quest.teamQuestion}</p>
+                {quest.completed && teamRating === null ? (
+                  <p className="text-sm text-muted-foreground">
+                    No team response was recorded for this quest.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {teamRatingOptions.map((label, index) => (
+                      <label
+                        key={label}
+                        className={
+                          "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm " +
+                          (teamRating === index + 1
+                            ? "border-brand bg-brand/10 text-brand"
+                            : "border-border hover:bg-muted")
+                        }
+                      >
+                        <input
+                          type="radio"
+                          name="team-rating"
+                          value={index + 1}
+                          checked={teamRating === index + 1}
+                          onChange={() => setTeamRating(index + 1)}
+                          required
+                          className="size-4 accent-primary"
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => void skip()}
+                >
+                  Skip
+                </Button>
+                <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onClose}>
+                  Exit
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                {page > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setPage(page - 1)}
+                  >
+                    Back
+                  </Button>
+                )}
+                <Button type="submit" disabled={busy || !canAdvance}>
+                  {busy ? "Saving…" : page === 2 ? "Complete Quest!" : "Next"}
+                </Button>
+              </div>
+            </div>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );
 }
 
-export default function DailyQuestCard({ autoPrompt = false }: { autoPrompt?: boolean }) {
+export default function DailyQuestCard({
+  autoPrompt = false,
+  className,
+}: {
+  autoPrompt?: boolean;
+  className?: string;
+}) {
   const { preferences } = useWorkspacePreferences();
   if (!preferences.showDailyQuest) return null;
-  return <DailyQuestContent autoPrompt={autoPrompt && preferences.dailyQuestReminder} />;
+  return (
+    <DailyQuestContent
+      autoPrompt={autoPrompt && preferences.dailyQuestReminder}
+      className={className}
+    />
+  );
 }
 
-function DailyQuestContent({ autoPrompt }: { autoPrompt: boolean }) {
+function DailyQuestContent({ autoPrompt, className }: { autoPrompt: boolean; className?: string }) {
   const { quest, loading, error, skip, complete } = useDailyQuest();
   const { user } = useUser();
   const [profile] = useWorkspaceQuery(
@@ -241,16 +373,21 @@ function DailyQuestContent({ autoPrompt }: { autoPrompt: boolean }) {
     <section
       id="daily-quest"
       aria-label="Daily Quest"
-      className="grid w-full grid-cols-[minmax(0,1fr)_minmax(5.5rem,0.85fr)] items-stretch gap-3 rounded-xl border border-border bg-card p-4"
+      className={cn(
+        "grid w-full grid-cols-[minmax(0,1fr)_minmax(5.5rem,0.85fr)] items-stretch gap-3 rounded-xl border border-border bg-card p-4",
+        className
+      )}
     >
       <div className="flex min-w-0 flex-col items-start justify-between gap-3 py-1">
         <div>
           <h2 className="font-app-display text-lg text-foreground">Daily Quest</h2>
           <p className="mt-1 text-sm leading-snug text-muted-foreground">
-            3 good things
-            <br />3 bad things
+            3 wins, 3 reflections
+            <br />1 team question
           </p>
-          <p className="mt-1 text-xs font-medium text-brand">{quest?.completed ? "10 points earned" : "+10 reward points"}</p>
+          <p className="mt-1 text-xs font-medium text-brand">
+            {quest?.completed ? "10 points earned" : "+10 reward points"}
+          </p>
         </div>
         <div
           aria-label={`${streak} day streak`}

@@ -5,6 +5,8 @@ export type DailyQuest = {
   streak: number;
   goodThings: string[];
   badThings: string[];
+  teamQuestion: string;
+  teamRating: number | null;
 };
 
 export function questDay(timeZone: string, now = new Date()) {
@@ -29,4 +31,21 @@ export function questStreak(day: string, completedDays: string[]) {
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
   return streak;
+}
+
+const teamQuestions = [
+  "I felt supported by my team today.",
+  "I had a clear understanding of my team's priorities today.",
+  "I felt comfortable sharing my ideas with my team today.",
+  "Collaboration with my team was effective today.",
+  "I felt connected to my team today.",
+  "I had the resources I needed to contribute to my team today.",
+  "Communication within my team was clear today.",
+];
+
+export function dailyTeamQuestion(day: string) {
+  const dayIndex = Math.floor(Date.parse(day + "T00:00:00Z") / 86_400_000);
+  return teamQuestions[
+    ((dayIndex % teamQuestions.length) + teamQuestions.length) % teamQuestions.length
+  ];
 }

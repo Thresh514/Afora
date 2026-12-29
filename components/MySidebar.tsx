@@ -129,6 +129,16 @@ export function SidebarNav({
     return colors;
   }, [groupList]);
 
+  // Prefer the team for its nested pages, falling back to the group when the
+  // team is not available in the sidebar.
+  const activeTeam =
+    !teamsLoading && !teamsError
+      ? teams.find((team) => {
+          const href = `/org/${team.groupId}/proj/${team.teamId}`;
+          return pathname === href || pathname.startsWith(`${href}/`);
+        })
+      : undefined;
+
   return (
     <div className="h-full">
       <Sidebar collapsible="icon">
@@ -202,8 +212,9 @@ export function SidebarNav({
                     groupList.map((group) => {
                       const color = groupColors.get(group.orgId) || GROUP_MARKER_COLORS[0];
                       const active =
-                        pathname === `/org/${group.orgId}` ||
-                        pathname.startsWith(`/org/${group.orgId}/`);
+                        !activeTeam &&
+                        (pathname === `/org/${group.orgId}` ||
+                          pathname.startsWith(`/org/${group.orgId}/`));
                       return (
                         <SidebarEntry
                           key={group.orgId}
@@ -252,7 +263,7 @@ export function SidebarNav({
                     teams.map((team) => {
                       const color = groupColors.get(team.groupId) || GROUP_MARKER_COLORS[0];
                       const href = `/org/${team.groupId}/proj/${team.teamId}`;
-                      const active = pathname === href || pathname.startsWith(`${href}/`);
+                      const active = team === activeTeam;
                       return (
                         <SidebarEntry
                           key={team.teamId}

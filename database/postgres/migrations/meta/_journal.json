@@ -85,6 +85,20 @@
       "when": 1798233073181,
       "tag": "0011_daily_quest_reward_ten",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798522363806,
+      "tag": "0012_daily_quest_team_response",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798522676874,
+      "tag": "0013_smiling_fabian_cortez",
+      "breakpoints": true
     }
   ]
 }

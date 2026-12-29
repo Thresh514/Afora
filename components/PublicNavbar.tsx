@@ -9,6 +9,7 @@ const navItems = [
   { href: "/#features", label: "Features", id: "features" },
   { href: "/#resources", label: "For Teams", id: "resources" },
   { href: "/price", label: "Pricing" },
+  { href: "/career", label: "Careers" },
 ];
 
 const HERO_SCROLL_THRESHOLD = 320;
@@ -57,7 +58,9 @@ export default function PublicNavbar() {
               key={item.href}
               href={item.href}
               onClick={(e) => handleNavClick(e, item)}
-              className="rounded-lg px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-white/20 hover:text-gray-900"
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors hover:bg-white/20 hover:text-gray-900 ${
+                pathname === item.href ? "bg-white/30 text-gray-900" : "text-gray-700"
+              }`}
             >
               {item.label}
             </Link>

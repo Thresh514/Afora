@@ -12,7 +12,7 @@ const platformLinks = [
 
 const companyLinks = [
   { label: "About", href: "#" },
-  { label: "Careers", href: "#" },
+  { label: "Careers", href: "/career" },
   { label: "Help Center", href: "#" },
   { label: "Contact Us", href: "#" },
 ];

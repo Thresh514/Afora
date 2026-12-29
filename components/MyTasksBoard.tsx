@@ -6,7 +6,6 @@ import TaskPriorityBoard from "./TaskPriorityBoard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWorkspacePreferences } from "@/components/providers/WorkspacePreferencesProvider";
-import { cn } from "@/lib/utils";
 import DailyQuestCard from "./DailyQuestCard";
 import LoadingSpinner from "@/components/LoadingSpinner";
 
@@ -54,21 +53,19 @@ export default function MyTasksBoard({
   );
 
   return (
-    <div
-      className={cn(
-        "mx-auto grid min-h-screen w-full max-w-6xl content-start gap-x-8 gap-y-6 px-4 py-8 sm:px-6 lg:items-start",
-        preferences.showDailyQuest && "lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]"
-      )}
-    >
-      <header className="lg:col-start-1">
-        <h1 className="font-app-display text-2xl text-foreground">My Tasks</h1>
+    <div className="flex min-h-full w-full min-w-0 flex-col gap-8 px-3 py-6 sm:px-4 lg:py-8">
+      <header className="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-center lg:gap-8">
+        <div className="min-w-0 flex-1 space-y-4">
+          <h1 className="font-app-display text-2xl text-foreground">My Tasks</h1>
+          {searchControls}
+        </div>
+        {preferences.showDailyQuest && (
+          <aside className="w-full min-w-0 lg:w-80 lg:shrink-0 xl:w-96">
+            <DailyQuestCard />
+          </aside>
+        )}
       </header>
-      {preferences.showDailyQuest && (
-        <aside className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <DailyQuestCard />
-        </aside>
-      )}
-      <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
+      <div className="min-w-0">
         {loading ? (
           <div className="flex justify-center py-16">
             <LoadingSpinner />
@@ -78,13 +75,8 @@ export default function MyTasksBoard({
             {error}
           </div>
         ) : (
-          <TaskPriorityBoard
-            tasks={tasks}
-            searchControls={searchControls}
-            activeSearch={activeSearch}
-          />
+          <TaskPriorityBoard tasks={tasks} activeSearch={activeSearch} />
         )}
-        {(loading || error) && searchControls}
       </div>
     </div>
   );

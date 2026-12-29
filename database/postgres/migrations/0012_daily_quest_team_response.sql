@@ -1,0 +1,3 @@
+ALTER TABLE "afora"."daily_quests" ADD COLUMN "team_question" text;--> statement-breakpoint
+ALTER TABLE "afora"."daily_quests" ADD COLUMN "team_rating" integer;--> statement-breakpoint
+ALTER TABLE "afora"."daily_quests" ADD CONSTRAINT "daily_quests_team_response_check" CHECK (("afora"."daily_quests"."team_question" IS NULL AND "afora"."daily_quests"."team_rating" IS NULL) OR ("afora"."daily_quests"."completed_at" IS NOT NULL AND "afora"."daily_quests"."team_question" IS NOT NULL AND "afora"."daily_quests"."team_rating" IS NOT NULL AND "afora"."daily_quests"."team_rating" BETWEEN 1 AND 5));

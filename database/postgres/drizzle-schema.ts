@@ -949,9 +949,15 @@ export const dailyQuests = afora.table(
     completedAt: timestamp("completed_at", { withTimezone: true, mode: "string" }),
     goodThings: text("good_things").array(),
     badThings: text("bad_things").array(),
+    teamQuestion: text("team_question"),
+    teamRating: integer("team_rating"),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.day], name: "daily_quests_pk" }),
+    check(
+      "daily_quests_team_response_check",
+      sql`(${table.teamQuestion} IS NULL AND ${table.teamRating} IS NULL) OR (${table.completedAt} IS NOT NULL AND ${table.teamQuestion} IS NOT NULL AND ${table.teamRating} IS NOT NULL AND ${table.teamRating} BETWEEN 1 AND 5)`
+    ),
     check(
       "daily_quests_answers_check",
       sql`(${table.completedAt} IS NULL AND ${table.goodThings} IS NULL AND ${table.badThings} IS NULL) OR (${table.completedAt} IS NOT NULL AND ${table.goodThings} IS NOT NULL AND ${table.badThings} IS NOT NULL AND cardinality(${table.goodThings}) = 3 AND cardinality(${table.badThings}) = 3)`
@@ -988,4 +994,32 @@ export const mascotRewards = afora.table(
     points: integer().notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.source] })]
+);
+
+export const careerApplications = afora.table(
+  "career_applications",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    jobSlug: text("job_slug").notNull(),
+    fullName: text("full_name").notNull(),
+    email: text().notNull(),
+    phone: text(),
+    affiliation: text(),
+    portfolioUrl: text("portfolio_url"),
+    linkedinUrl: text("linkedin_url"),
+    otherLinks: text("other_links"),
+    note: text(),
+    resumeObjectId: uuid("resume_object_id"),
+    resumeFilename: text("resume_filename"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique("career_applications_job_slug_email_key").on(table.jobSlug, table.email),
+    index("career_applications_job_slug_idx").using("btree", table.jobSlug.asc().nullsLast()),
+    foreignKey({
+      columns: [table.resumeObjectId],
+      foreignColumns: [storageObjects.id],
+      name: "career_applications_resume_object_id_fkey",
+    }),
+  ]
 );

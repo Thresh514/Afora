@@ -3,7 +3,7 @@ import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import { dailyQuests } from "@/database/postgres/drizzle-schema";
 import { getNeonDb } from "@/lib/neon/db";
-import { questDay, questStreak, type DailyQuest } from "@/lib/daily-quest";
+import { dailyTeamQuestion, questDay, questStreak, type DailyQuest } from "@/lib/daily-quest";
 import { requireUser } from "../authorization";
 import { perform } from "./shared";
 
@@ -39,6 +39,8 @@ async function readQuest(userId: string, day: string): Promise<DailyQuest> {
     streak: questStreak(day, days),
     goodThings: row?.goodThings || [],
     badThings: row?.badThings || [],
+    teamQuestion: row?.teamQuestion ?? dailyTeamQuestion(day),
+    teamRating: row?.teamRating ?? null,
   };
 }
 
@@ -67,7 +69,8 @@ export async function completeDailyQuest(
   timeZone: string,
   expectedDay: string,
   goodThings: string[],
-  badThings: string[]
+  badThings: string[],
+  teamRating: number
 ) {
   return perform(async () => {
     const user = await requireUser();
@@ -76,6 +79,8 @@ export async function completeDailyQuest(
     const values = {
       goodThings: answers.parse(goodThings),
       badThings: answers.parse(badThings),
+      teamQuestion: dailyTeamQuestion(day),
+      teamRating: z.number().int().min(1).max(5).parse(teamRating),
       completedAt: new Date().toISOString(),
     };
     await getNeonDb()
