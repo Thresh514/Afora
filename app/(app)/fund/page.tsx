@@ -73,13 +73,13 @@ export default function FundUsPage() {
               <Mail className="size-5" />
               <p className="text-sm font-medium">Contact</p>
             </div>
-            <p className="mt-2 text-lg font-medium text-foreground">Afora.connect@gmail.com</p>
+            <p className="mt-2 text-lg font-medium text-foreground">afora.hr@gmail.com</p>
             <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
               Donations currently go through email. Venmo and PayPal will come later.
             </p>
           </div>
           <a
-            href="mailto:Afora.connect@gmail.com"
+            href="mailto:afora.hr@gmail.com"
             className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-brand px-6 text-sm font-medium text-brand-foreground transition hover:bg-brand/90"
           >
             Email Afora

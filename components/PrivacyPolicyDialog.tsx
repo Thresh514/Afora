@@ -149,8 +149,8 @@ export function PrivacyPolicyDialog({ children }: { children: React.ReactNode })
               </p>
               <p className="text-gray-600 mt-2">
                 Email:{" "}
-                <a href="mailto:Afora.connect@gmail.com" className="text-[#6F61EF] hover:underline">
-                  Afora.connect@gmail.com
+                <a href="mailto:afora.hr@gmail.com" className="text-[#6F61EF] hover:underline">
+                  afora.hr@gmail.com
                 </a>
               </p>
             </section>
